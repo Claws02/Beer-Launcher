@@ -1,0 +1,730 @@
+<title>Cooler Canner — Launch Dynamics Console V1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<style>
+  /* ============================================================
+     COOLER CANNER — glass-cockpit engineering console
+     Committed single-world dark instrument aesthetic.
+     Self-contained: no external fonts, scripts, or images.
+     ============================================================ */
+  :root{
+    --bg:#080e15; --panel:#0e1a26; --panel2:#12212f; --raise:#16283a;
+    --edge:#243a4e; --edge2:#2f4a62;
+    --ink:#eaf1f7; --dim:#a4b7c6; --faint:#66798b;
+    --amber:#f2a63b; --amber-dim:#a5752a;
+    --cyan:#39c0cc; --cyan-dim:#2b7d86;
+    --green:#54ba74; --coral:#ec6a5e; --violet:#a99bf0;
+    --grid:rgba(126,158,183,.13); --gridln:rgba(126,158,183,.22);
+    --good:#54ba74; --warn:#f2c14e; --crit:#ec6a5e;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:
+    radial-gradient(1200px 600px at 70% -10%, #10202e 0%, transparent 60%),
+    radial-gradient(900px 500px at 0% 100%, #0d1a24 0%, transparent 55%),
+    var(--bg);
+    color:var(--ink);font-family:var(--sans);
+    -webkit-text-size-adjust:100%;text-rendering:optimizeLegibility}
+  body{padding:0 0 64px;overflow-x:hidden}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline}
+  h1,h2,h3{margin:0;text-wrap:balance;font-weight:650;letter-spacing:.2px}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:var(--mono);text-transform:uppercase;letter-spacing:.22em;
+    font-size:11px;color:var(--faint)}
+
+  /* ---- header ---- */
+  header{position:relative;border-bottom:1px solid var(--edge);
+    background:linear-gradient(180deg,rgba(20,38,54,.55),rgba(8,14,21,.2));
+    padding:22px 0 20px;margin-bottom:22px}
+  .hdr{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .badge{width:52px;height:52px;border-radius:11px;flex:0 0 auto;
+    background:conic-gradient(from 210deg,#f2a63b,#ec6a5e,#39c0cc,#f2a63b);
+    display:grid;place-items:center;box-shadow:var(--shadow);position:relative}
+  .badge::after{content:"";position:absolute;inset:3px;border-radius:8px;
+    background:var(--panel);}
+  .badge span{position:relative;z-index:1;font-size:24px}
+  .htxt h1{font-size:clamp(20px,3.4vw,29px)}
+  .htxt .sub{color:var(--dim);font-size:13.5px;margin-top:3px}
+  .status{margin-left:auto;display:flex;gap:8px;align-items:center;
+    font-family:var(--mono);font-size:11.5px;color:var(--dim);
+    border:1px solid var(--edge);border-radius:999px;padding:6px 12px;background:var(--panel)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 0 rgba(84,186,116,.6);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(84,186,116,.5)}
+    70%{box-shadow:0 0 0 7px rgba(84,186,116,0)}100%{box-shadow:0 0 0 0 rgba(84,186,116,0)}}
+  @media (prefers-reduced-motion:reduce){.dot{animation:none}}
+
+  /* ---- section scaffolding ---- */
+  section{margin:30px 0}
+  .sechead{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .sechead h2{font-size:18px}
+  .sechead .idx{font-family:var(--mono);color:var(--amber);font-size:13px}
+  .lead{color:var(--dim);font-size:14.5px;line-height:1.65;max-width:70ch}
+
+  /* ---- readout tiles ---- */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  .tile{background:linear-gradient(180deg,var(--raise),var(--panel));
+    border:1px solid var(--edge);border-radius:12px;padding:13px 14px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--amber)}
+  .tile.cyan::before{background:var(--cyan)} .tile.green::before{background:var(--green)}
+  .tile.coral::before{background:var(--coral)} .tile.violet::before{background:var(--violet)}
+  .tile .lab{font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;
+    font-size:10.5px;color:var(--faint)}
+  .tile .val{font-family:var(--mono);font-size:26px;font-weight:600;margin-top:5px;
+    letter-spacing:.5px;font-variant-numeric:tabular-nums;line-height:1}
+  .tile .val small{font-size:13px;color:var(--dim);font-weight:500;margin-left:3px}
+  .tile .note{font-size:11px;color:var(--faint);margin-top:5px}
+
+  /* ---- controls ---- */
+  .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--edge);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+  .ctrls{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 22px}
+  @media(max-width:860px){.ctrls{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.ctrls{grid-template-columns:1fr}}
+  .ctrl label{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:12.5px;color:var(--dim);margin-bottom:7px}
+  .ctrl label b{font-family:var(--mono);color:var(--ink);font-weight:600;font-size:13px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;
+    border-radius:4px;background:linear-gradient(90deg,var(--amber-dim),var(--edge2));
+    outline:none;margin:2px 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;
+    border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd488,var(--amber));
+    border:2px solid #1a2a38;box-shadow:0 2px 6px rgba(0,0,0,.5);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;
+    background:var(--amber);border:2px solid #1a2a38;cursor:pointer}
+  .seg{display:inline-flex;border:1px solid var(--edge2);border-radius:9px;overflow:hidden}
+  .seg button{font-family:var(--mono);font-size:12px;padding:7px 12px;border:0;cursor:pointer;
+    background:var(--panel);color:var(--dim)}
+  .seg button.on{background:var(--amber);color:#10202e;font-weight:700}
+  .reset{margin-top:2px;font-family:var(--mono);font-size:12px;color:var(--dim);
+    background:var(--panel);border:1px solid var(--edge2);border-radius:9px;padding:8px 12px;cursor:pointer}
+  .reset:hover{color:var(--ink);border-color:var(--cyan)}
+
+  /* ---- chart grid ---- */
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:860px){.charts{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--edge);border-radius:14px;padding:14px 14px 10px;box-shadow:var(--shadow)}
+  .card h3{font-size:14px;display:flex;align-items:center;gap:8px}
+  .card .cap{font-size:11.5px;color:var(--faint);margin:3px 0 8px;font-family:var(--mono)}
+  .chartbox{position:relative;width:100%}
+  canvas{display:block;width:100%;height:auto;touch-action:pan-y}
+  .tip{position:absolute;pointer-events:none;background:#05252b;border:1px solid var(--cyan-dim);
+    color:var(--ink);font-family:var(--mono);font-size:11px;padding:5px 8px;border-radius:7px;
+    transform:translate(-50%,-120%);white-space:nowrap;opacity:0;transition:opacity .08s;z-index:5}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;
+    color:var(--dim);margin:2px 2px 6px}
+  .legend i{display:inline-block;width:11px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+  /* ---- chain flow ---- */
+  .chain{display:flex;gap:0;align-items:stretch;overflow-x:auto;padding-bottom:6px}
+  .node{flex:0 0 auto;min-width:118px;background:var(--panel2);border:1px solid var(--edge);
+    border-radius:11px;padding:11px 12px;text-align:center}
+  .node .k{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint)}
+  .node .v{font-family:var(--mono);font-size:16px;font-weight:650;margin-top:5px;color:var(--amber)}
+  .node.e .v{color:var(--coral)} .node.b .v{color:var(--ink)}
+  .arrow{flex:0 0 auto;display:grid;place-items:center;color:var(--edge2);font-size:18px;padding:0 4px}
+
+  /* ---- generic info cards ---- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}}
+  .find{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:15px 16px}
+  .find h3{font-size:14.5px;margin-bottom:7px;display:flex;gap:9px;align-items:center}
+  .find p{margin:0;color:var(--dim);font-size:13.5px;line-height:1.6}
+  .find .metric{font-family:var(--mono);color:var(--amber)}
+  .pill{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:999px;
+    text-transform:uppercase;letter-spacing:.08em;border:1px solid}
+  .pill.good{color:var(--good);border-color:var(--good)}
+  .pill.warn{color:var(--warn);border-color:var(--warn)}
+  .pill.crit{color:var(--crit);border-color:var(--crit)}
+
+  /* ---- interlock ---- */
+  .gate{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .cond{font-family:var(--mono);font-size:12px;padding:7px 11px;border-radius:8px;
+    border:1px solid var(--edge2);background:var(--panel2);color:var(--dim)}
+  .cond b{color:var(--good)}
+  .andgate{font-family:var(--mono);color:var(--amber);font-weight:700;padding:0 4px}
+  .launchbox{margin-top:12px;font-family:var(--mono);font-size:13px;color:var(--good);
+    border:1px dashed var(--good);border-radius:9px;padding:10px 14px;display:inline-block}
+
+  table.spec{width:100%;border-collapse:collapse;font-size:13px}
+  table.spec td,table.spec th{border-bottom:1px solid var(--edge);padding:8px 10px;text-align:left}
+  table.spec th{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;
+    font-size:10.5px;color:var(--faint);font-weight:600}
+  table.spec td.n{font-family:var(--mono);color:var(--amber);text-align:right;font-variant-numeric:tabular-nums}
+  .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--edge);color:var(--faint);
+    font-size:12.5px;line-height:1.7}
+  .foot a{color:var(--cyan)}
+  .kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px solid var(--edge2);
+    border-radius:5px;padding:1px 6px;color:var(--dim)}
+</style>
+
+<header>
+  <div class="wrap hdr">
+    <div class="badge"><span>🥤</span></div>
+    <div class="htxt">
+      <div class="eyebrow">Cooler Canner · Preliminary Engineering</div>
+      <h1>Launch Dynamics Console <span class="mono" style="color:var(--amber)">V1</span></h1>
+      <div class="sub">Flywheel-driven shuttle beverage launcher — live physics from target distance to battery.</div>
+    </div>
+    <div class="status"><span class="dot"></span> MODEL LIVE · SI UNITS</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- LIVE READOUTS -->
+  <section>
+    <div class="sechead"><span class="idx">01</span><h2>Mission readouts</h2></div>
+    <p class="lead">Every number below is computed live in your browser from the same physics as the
+      Python engine and MATLAB V1 model in the repo. Drag the controls in section 02 and watch the
+      whole engineering chain move.</p>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <!-- CONTROLS -->
+  <section>
+    <div class="sechead"><span class="idx">02</span><h2>Design controls</h2></div>
+    <div class="panel">
+      <div class="ctrls" id="ctrls"></div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap">
+        <div class="ctrl" style="margin:0">
+          <label style="margin-bottom:6px">Drive coupling model</label>
+          <div class="seg" id="driveseg">
+            <button data-v="friction" class="on">FRICTION (honest)</button>
+            <button data-v="positive">POSITIVE (goal)</button>
+          </div>
+        </div>
+        <button class="reset" id="reset">↺ Reset to baseline</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENGINEERING CHAIN -->
+  <section>
+    <div class="sechead"><span class="idx">03</span><h2>The engineering chain</h2></div>
+    <p class="lead">The report's central task (Sec. 39): resolve <b>user distance → required flywheel RPM →
+      inertia → motor → battery</b>. This live chain is that resolution.</p>
+    <div class="chain" id="chain"></div>
+  </section>
+
+  <!-- CHARTS -->
+  <section>
+    <div class="sechead"><span class="idx">04</span><h2>Live simulation</h2></div>
+    <div class="charts">
+      <div class="card">
+        <h3>Trajectory <span class="pill good">drag model</span></h3>
+        <div class="cap" id="trajCap">— </div>
+        <div class="chartbox"><canvas id="cTraj"></canvas><div class="tip" id="tipTraj"></div></div>
+      </div>
+      <div class="card">
+        <h3>Required launch velocity vs distance</h3>
+        <div class="cap">solid = with quadratic drag · marker = current target</div>
+        <div class="chartbox"><canvas id="cVel"></canvas><div class="tip" id="tipVel"></div></div>
+      </div>
+      <div class="card">
+        <h3>★ Target distance → flywheel RPM</h3>
+        <div class="cap">the report's "most important relationship"</div>
+        <div class="chartbox"><canvas id="cRpm"></canvas><div class="tip" id="tipRpm"></div></div>
+      </div>
+      <div class="card">
+        <h3>Launch energy cascade <span class="pill" id="effPill">—</span></h3>
+        <div class="cap">where each joule goes, per shot</div>
+        <div class="chartbox"><canvas id="cEnergy"></canvas><div class="tip" id="tipEnergy"></div></div>
+      </div>
+      <div class="card">
+        <h3>Flywheel mass vs droop</h3>
+        <div class="legend"><span><i style="background:var(--amber)"></i>friction drive</span>
+          <span><i style="background:var(--cyan)"></i>positive drive</span></div>
+        <div class="chartbox"><canvas id="cFly"></canvas><div class="tip" id="tipFly"></div></div>
+      </div>
+      <div class="card">
+        <h3>Recharge time vs motor power</h3>
+        <div class="cap">how fast the launcher is "ready to fire" again</div>
+        <div class="chartbox"><canvas id="cRech"></canvas><div class="tip" id="tipRech"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINDINGS -->
+  <section>
+    <div class="sechead"><span class="idx">05</span><h2>What the model tells us — senior-EE findings</h2></div>
+    <div class="grid2" id="findings"></div>
+  </section>
+
+  <!-- SAFETY INTERLOCK -->
+  <section>
+    <div class="sechead"><span class="idx">06</span><h2>Launch interlock (report Sec. 25)</h2></div>
+    <p class="lead">A launch is inhibited unless <b>every</b> condition is true — a hardware-independent
+      AND chain. Software cannot override the E-stop.</p>
+    <div class="panel">
+      <div class="gate" id="gate"></div>
+      <div class="launchbox">▶ LAUNCH PERMITTED  ·  else → FAIL-SAFE INHIBIT</div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section>
+    <div class="sechead"><span class="idx">07</span><h2>System architecture</h2></div>
+    <div class="grid2">
+      <div class="find">
+        <h3>🧊 Module A — Cooler / storage</h3>
+        <p>Ice or refrigeration · gravity-fed can magazine · single-can escapement · transfer ramp.
+          Stays heavy, insulated, and stationary. Uses gravity wherever possible to cut motor count,
+          power, noise, and failure points.</p>
+      </div>
+      <div class="find">
+        <h3>🚀 Module B — Autonomous launcher</h3>
+        <p>Azimuth + elevation base · twin 200 mm flywheels · linear rail + shuttle/cradle · loading
+          station · braking + return · 36 V pack · FOC motor controller · ESP32-S3 supervisor ·
+          UWB targeting · independent safety circuit.</p>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <table class="spec" id="specTable"></table>
+    </div>
+  </section>
+
+  <div class="foot wrap" style="padding:0">
+    <b style="color:var(--dim)">Cooler Canner Dynamic Model V1</b> — preliminary engineering, concept stage.
+    Physics verified in Python (energy balance closes to 0.00 J); MATLAB V1 mirrors it for iPad use via
+    MATLAB Online. This console is self-contained and runs entirely on-device.<br>
+    Repo: <span class="mono">Claws02/Beer-Launcher</span> · see <span class="mono">/matlab</span>,
+    <span class="mono">/python</span>, <span class="mono">/engineering</span>, and
+    <span class="mono">/docs/figures</span> for the full derivations and publication plots.<br>
+    <span style="color:var(--faint)">Tip: drag any slider, or tap a chart for values. Numbers are engineering estimates for concept sizing, not final ratings.</span>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   PHYSICS — ports the verified Python engine (cooler_canner_sim.py)
+   ===================================================================== */
+const BASE = {
+  g:9.81, rho_air:1.18,
+  m_can:0.37, d_can:0.066, h_can:0.123, Cd_axial:0.80, Cd_tumble:1.10,
+  m_shuttle:0.60, L_rail:0.60, mu_rail:0.05,
+  D_fw:0.200, n_fw:2, mu_wheel:0.85, droop:0.20, eta_drive_ideal:0.85,
+  V_batt:36.0, batt_Wh:360.0, R_int:0.10, eta_motor:0.88, eta_ctrl:0.96,
+  P_aux:12.0, t_reload:4.0,
+  h_launch:1.00, h_target:1.20, target_dist:10.0, launch_angle:40.0,
+  drive_model:'friction'
+};
+const derive = p => ({...p,
+  A_axial: Math.PI/4*p.d_can**2, A_tumble:p.d_can*p.h_can, r_fw:p.D_fw/2});
+
+// --- projectile RK4 with quadratic drag ---
+function traj(v0, thetaDeg, p, CdA){
+  const th=thetaDeg*Math.PI/180, k=0.5*p.rho_air*CdA/p.m_can, dt=0.004;
+  const f=s=>{const v=Math.hypot(s[2],s[3]);
+    return [s[2],s[3],-k*v*s[2],-p.g-k*v*s[3]];};
+  let s=[0,p.h_launch,v0*Math.cos(th),v0*Math.sin(th)];
+  const X=[0],Y=[p.h_launch],S=[v0];
+  for(let t=0;t<7;t+=dt){
+    const a=f(s), s2=s.map((x,i)=>x+dt/2*a[i]), b=f(s2),
+          s3=s.map((x,i)=>x+dt/2*b[i]), c=f(s3),
+          s4=s.map((x,i)=>x+dt*c[i]), d=f(s4);
+    s=s.map((x,i)=>x+dt/6*(a[i]+2*b[i]+2*c[i]+d[i]));
+    X.push(s[0]);Y.push(s[1]);S.push(Math.hypot(s[2],s[3]));
+    if(s[1]<p.h_launch-3)break;
+  }
+  return {X,Y,S};
+}
+function rangeAtHt(v0,thetaDeg,p,CdA){
+  const {X,Y}=traj(v0,thetaDeg,p,CdA), ht=p.h_target;
+  let apex=0;for(let i=1;i<Y.length;i++)if(Y[i]>Y[apex])apex=i;
+  for(let i=apex;i<Y.length-1;i++)
+    if((Y[i]-ht)*(Y[i+1]-ht)<=0 && Y[i+1]<=Y[i]){
+      const f=(Y[i]-ht)/(Y[i]-Y[i+1]+1e-12);return X[i]+f*(X[i+1]-X[i]);}
+  return NaN;
+}
+function vacuumV0(R,thetaDeg,p){
+  const th=thetaDeg*Math.PI/180, dh=p.h_target-p.h_launch;
+  const den=2*Math.cos(th)**2*(R*Math.tan(th)-dh);
+  return den<=0?NaN:Math.sqrt(p.g*R*R/den);
+}
+function requiredV0(R,thetaDeg,p,CdA){
+  const f=v=>{const r=rangeAtHt(v,thetaDeg,p,CdA);return isNaN(r)?NaN:r-R;};
+  let vg=vacuumV0(R,thetaDeg,p); if(!isFinite(vg))vg=Math.sqrt(R*p.g);
+  let lo=0.6*vg, hi=1.2*vg, flo=f(lo), fhi=f(hi), it=0;
+  while((isNaN(flo)||flo>=0)&&it++<14){lo*=0.8;flo=f(lo);}
+  it=0; while((isNaN(fhi)||fhi<=0)&&it++<14){hi*=1.25;fhi=f(hi);}
+  if(isNaN(flo)||isNaN(fhi)||flo*fhi>0)return NaN;
+  for(let i=0;i<40;i++){const m=(lo+hi)/2,fm=f(m);
+    if(isNaN(fm))break; if(flo*fm<=0){hi=m;fhi=fm;}else{lo=m;flo=fm;}}
+  return (lo+hi)/2;
+}
+function arrivalSpeed(v0,thetaDeg,p,CdA){
+  const {X,Y,S}=traj(v0,thetaDeg,p,CdA), ht=p.h_target;
+  let apex=0;for(let i=1;i<Y.length;i++)if(Y[i]>Y[apex])apex=i;
+  for(let i=apex;i<Y.length-1;i++)
+    if((Y[i]-ht)*(Y[i+1]-ht)<=0 && Y[i+1]<=Y[i]){
+      const f=(Y[i]-ht)/(Y[i]-Y[i+1]+1e-12);return S[i]+f*(S[i+1]-S[i]);}
+  return S[S.length-1];
+}
+function shuttle(vEx,p){
+  const mm=p.m_can+p.m_shuttle, a=vEx*vEx/(2*p.L_rail);
+  const Ffr=p.mu_rail*mm*p.g, Facc=mm*a, Ft=Facc+Ffr;
+  return {m_move:mm,a,t:vEx/a,g_load:a/p.g,F_fric:Ffr,F_total:Ft,
+    N_req:Ft/(p.n_fw*p.mu_wheel),KE_move:0.5*mm*vEx*vEx,
+    KE_can:0.5*p.m_can*vEx*vEx,W_fric:Ffr*p.L_rail};
+}
+function flywheel(vEx,p,model,sh){
+  const d=p.droop, r=p.r_fw, Euse=sh.KE_move+sh.W_fric;
+  const eta = model==='friction' ? (1-d)/(2-d) : p.eta_drive_ideal;
+  const dE=Euse/eta, w1=vEx/r, w0=w1/(1-d);
+  const I=dE/(0.5*(w0*w0-w1*w1)), Ie=I/p.n_fw, me=2*Ie/(r*r);
+  return {eta,E_useful:Euse,dE_fw:dE,slip_loss:dE-Euse,I_total:I,I_each:Ie,
+    m_disk_each:me,m_disk_total:me*p.n_fw,w0,w1,rpm0:w0*60/(2*Math.PI),
+    rpm1:w1*60/(2*Math.PI),E_stored:0.5*I*w0*w0,v_surf0:w0*r};
+}
+function motorBattery(fw,p){
+  const Eel=fw.dE_fw/(p.eta_motor*p.eta_ctrl);
+  const Prech=Eel/p.t_reload+p.P_aux, Ib=Prech/p.V_batt;
+  return {E_elec_cycle:Eel,P_recharge_el:Prech,
+    torque_avg:fw.I_total*(fw.w0-fw.w1)/p.t_reload,I_batt:Ib,
+    V_sag:p.V_batt-Ib*p.R_int,launches:p.batt_Wh*3600/Eel};
+}
+function computeAll(p){
+  p=derive(p);
+  const CdA=p.Cd_axial*p.A_axial;
+  const vEx=requiredV0(p.target_dist,p.launch_angle,p,CdA);
+  const vArr=arrivalSpeed(vEx,p.launch_angle,p,CdA);
+  const sh=shuttle(vEx,p);
+  const fwF=flywheel(vEx,p,'friction',sh), fwP=flywheel(vEx,p,'positive',sh);
+  const fw=p.drive_model==='positive'?fwP:fwF;
+  const mb=motorBattery(fw,p);
+  return {p,CdA,vEx,vArr,vVac:vacuumV0(p.target_dist,p.launch_angle,p),
+    sh,fwF,fwP,fw,mb,
+    eff:sh.KE_can/fw.dE_fw*100,
+    KE_arr:0.5*p.m_can*vArr*vArr};
+}
+
+/* =====================================================================
+   TINY CANVAS CHART TOOLKIT (retina-crisp, touch tooltips)
+   ===================================================================== */
+function setupCanvas(cv,h){
+  const dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+  const w=cv.parentNode.clientWidth;
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,w,h};
+}
+const CSS=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function axes(ctx,M,w,h,xr,yr,xlab,ylab,xfmt,yfmt){
+  const gx=CSS('--gridln'),gd=CSS('--faint'),tick=CSS('--dim');
+  ctx.clearRect(0,0,w,h);
+  ctx.font='11px '+CSS('--mono');ctx.fillStyle=tick;
+  const px=x=>M.l+(x-xr[0])/(xr[1]-xr[0])*(w-M.l-M.r);
+  const py=y=>h-M.b-(y-yr[0])/(yr[1]-yr[0])*(h-M.t-M.b);
+  ctx.strokeStyle=gx;ctx.lineWidth=1;ctx.beginPath();
+  const ny=4;for(let i=0;i<=ny;i++){const y=yr[0]+(yr[1]-yr[0])*i/ny,Y=py(y);
+    ctx.moveTo(M.l,Y);ctx.lineTo(w-M.r,Y);
+    ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.fillText(yfmt?yfmt(y):y.toFixed(0),M.l-6,Y);}
+  const nx=5;for(let i=0;i<=nx;i++){const x=xr[0]+(xr[1]-xr[0])*i/nx,X=px(x);
+    ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillText(xfmt?xfmt(x):x.toFixed(0),X,h-M.b+6);}
+  ctx.stroke();
+  ctx.strokeStyle=gd;ctx.beginPath();
+  ctx.moveTo(M.l,M.t);ctx.lineTo(M.l,h-M.b);ctx.lineTo(w-M.r,h-M.b);ctx.stroke();
+  ctx.fillStyle=gd;ctx.font='10px '+CSS('--mono');
+  ctx.textAlign='center';ctx.fillText(xlab,(M.l+w-M.r)/2,h-11);
+  ctx.save();ctx.translate(11,(M.t+h-M.b)/2);ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center';ctx.fillText(ylab,0,0);ctx.restore();
+  return {px,py};
+}
+function line(ctx,pts,col,lw){ctx.strokeStyle=col;ctx.lineWidth=lw||2;
+  ctx.lineJoin='round';ctx.beginPath();
+  pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();}
+function dot(ctx,x,y,col,r){ctx.fillStyle=col;ctx.beginPath();
+  ctx.arc(x,y,r||5,0,7);ctx.fill();ctx.strokeStyle=CSS('--bg');ctx.lineWidth=2;ctx.stroke();}
+
+/* =====================================================================
+   STATE + BINDINGS
+   ===================================================================== */
+const CTRLS=[
+  {k:'target_dist',lab:'Target distance',min:3,max:20,step:0.5,u:'m'},
+  {k:'launch_angle',lab:'Launch angle',min:20,max:55,step:1,u:'°'},
+  {k:'L_rail',lab:'Rail (accel stroke)',min:0.3,max:1.0,step:0.05,u:'m'},
+  {k:'m_shuttle',lab:'Shuttle mass',min:0.3,max:1.2,step:0.05,u:'kg'},
+  {k:'D_fw',lab:'Flywheel diameter',min:0.12,max:0.30,step:0.01,u:'mm',sc:1000,dp:0},
+  {k:'droop',lab:'Design droop',min:0.05,max:0.5,step:0.01,u:'%',sc:100,dp:0},
+  {k:'t_reload',lab:'Reload time',min:1,max:10,step:0.5,u:'s'},
+  {k:'batt_Wh',lab:'Battery capacity',min:180,max:720,step:30,u:'Wh',dp:0},
+];
+let P=Object.assign({},BASE);
+
+function buildControls(){
+  const c=document.getElementById('ctrls');c.innerHTML='';
+  CTRLS.forEach(cf=>{
+    const val=P[cf.k]*(cf.sc||1);
+    const d=document.createElement('div');d.className='ctrl';
+    d.innerHTML=`<label>${cf.lab}<b><span id="v_${cf.k}">${val.toFixed(cf.dp??2)}</span> ${cf.u}</b></label>
+      <input type="range" min="${cf.min}" max="${cf.max}" step="${cf.step}" value="${P[cf.k]}" id="s_${cf.k}">`;
+    c.appendChild(d);
+    d.querySelector('input').addEventListener('input',e=>{
+      P[cf.k]=parseFloat(e.target.value);
+      document.getElementById('v_'+cf.k).textContent=(P[cf.k]*(cf.sc||1)).toFixed(cf.dp??2);
+      render();
+    });
+  });
+}
+document.querySelectorAll('#driveseg button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#driveseg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');P.drive_model=b.dataset.v;render();
+}));
+document.getElementById('reset').addEventListener('click',()=>{
+  P=Object.assign({},BASE);buildControls();
+  document.querySelectorAll('#driveseg button').forEach(x=>
+    x.classList.toggle('on',x.dataset.v==='friction'));
+  render();
+});
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function tiles(R){
+  const T=[
+    {c:'',lab:'Launch velocity',v:R.vEx.toFixed(1),u:'m/s',n:(R.vEx*3.6).toFixed(0)+' km/h'},
+    {c:'cyan',lab:'Flywheel spin-up',v:R.fw.rpm0.toFixed(0),u:'RPM',n:'rim '+R.fw.v_surf0.toFixed(1)+' m/s'},
+    {c:'coral',lab:'Peak can g-load',v:R.sh.g_load.toFixed(1),u:'g',n:R.sh.a.toFixed(0)+' m/s²'},
+    {c:'',lab:'Motor recharge',v:R.mb.P_recharge_el.toFixed(0),u:'W',n:R.mb.torque_avg.toFixed(2)+' N·m avg'},
+    {c:'coral',lab:'Battery current',v:R.mb.I_batt.toFixed(1),u:'A',n:'sag → '+R.mb.V_sag.toFixed(1)+' V'},
+    {c:'green',lab:'Launches / charge',v:R.mb.launches.toFixed(0),u:'',n:R.p.batt_Wh+' Wh pack'},
+    {c:'violet',lab:'Wall-to-can eff.',v:R.eff.toFixed(0),u:'%',n:R.fw.dE_fw.toFixed(0)+' J released'},
+    {c:'cyan',lab:'Flywheel mass',v:R.fw.m_disk_total.toFixed(1),u:'kg',n:'both wheels, solid disk'},
+  ];
+  document.getElementById('tiles').innerHTML=T.map(t=>
+    `<div class="tile ${t.c}"><div class="lab">${t.lab}</div>
+     <div class="val">${t.v}<small>${t.u}</small></div><div class="note">${t.n}</div></div>`).join('');
+}
+function chain(R){
+  const N=[
+    {k:'Target dist',v:R.p.target_dist.toFixed(0)+' m'},
+    {k:'Launch vel',v:R.vEx.toFixed(1)+' m/s'},
+    {k:'Shuttle exit',v:R.vEx.toFixed(1)+' m/s'},
+    {k:'Flywheel',v:R.fw.rpm0.toFixed(0)+' RPM'},
+    {k:'Inertia',v:(R.fw.I_total*1e3).toFixed(0)+' g·m²'},
+    {k:'Motor',v:R.mb.P_recharge_el.toFixed(0)+' W',e:1},
+    {k:'Batt current',v:R.mb.I_batt.toFixed(1)+' A',e:1},
+    {k:'Capacity',v:R.p.batt_Wh.toFixed(0)+' Wh',b:1},
+  ];
+  document.getElementById('chain').innerHTML=N.map((n,i)=>
+    `<div class="node ${n.e?'e':''} ${n.b?'b':''}"><div class="k">${n.k}</div><div class="v">${n.v}</div></div>`+
+    (i<N.length-1?'<div class="arrow">▸</div>':'')).join('');
+}
+
+// chart renderers ------------------------------------------------------
+function drawTraj(R){
+  const cv=document.getElementById('cTraj'),{ctx,w,h}=setupCanvas(cv,230);
+  const CdA=R.CdA;
+  const fam=[5,10,15,20].map(d=>{const pd=derive({...R.p,target_dist:d});
+    const v=requiredV0(d,R.p.launch_angle,pd,pd.Cd_axial*pd.A_axial);
+    return {d,tr:traj(v,R.p.launch_angle,pd,pd.Cd_axial*pd.A_axial),v};});
+  const cur=traj(R.vEx,R.p.launch_angle,R.p,CdA);
+  const xr=[0,Math.max(21,R.p.target_dist+2)];
+  let ymax=2;fam.forEach(f=>f.tr.Y.forEach(y=>ymax=Math.max(ymax,y)));
+  ymax=Math.max(ymax,cur.Y.reduce((a,b)=>Math.max(a,b),0));
+  const yr=[0,Math.ceil(ymax+0.5)];
+  const {px,py}=axes(ctx,{l:34,r:12,t:12,b:30},w,h,xr,yr,'distance (m)','height (m)');
+  // catch height + ground
+  ctx.strokeStyle=CSS('--faint');ctx.setLineDash([3,3]);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(px(0),py(R.p.h_target));ctx.lineTo(px(xr[1]),py(R.p.h_target));ctx.stroke();
+  ctx.setLineDash([]);
+  // faded family (sequential amber ramp by distance)
+  fam.forEach((f,i)=>{const a=0.22+0.14*i;
+    line(ctx,f.tr.X.map((x,j)=>[px(x),py(f.tr.Y[j])]).filter((_,j)=>f.tr.Y[j]>=0),
+      `rgba(242,166,59,${a})`,1.4);});
+  // current trajectory (cyan, bright)
+  line(ctx,cur.X.map((x,j)=>[px(x),py(cur.Y[j])]).filter((_,j)=>cur.Y[j]>=0),CSS('--cyan'),2.6);
+  dot(ctx,px(R.p.target_dist),py(R.p.h_target),CSS('--cyan'),5.5);
+  document.getElementById('trajCap').textContent=
+    `current: ${R.p.target_dist.toFixed(0)} m @ ${R.p.launch_angle.toFixed(0)}° · arrives ${R.vArr.toFixed(1)} m/s (${R.KE_arr.toFixed(0)} J)`;
+  cv._hit={px,py,fam,cur,R};
+}
+function drawVel(R){
+  const cv=document.getElementById('cVel'),{ctx,w,h}=setupCanvas(cv,230);
+  const ds=[];for(let d=3;d<=20;d+=1)ds.push(d);
+  const pd=derive(R.p);
+  const vs=ds.map(d=>requiredV0(d,R.p.launch_angle,pd,pd.Cd_axial*pd.A_axial));
+  const yr=[0,Math.ceil(Math.max(...vs)+2)];
+  const {px,py}=axes(ctx,{l:34,r:12,t:12,b:30},w,h,[3,20],yr,'target distance (m)','velocity (m/s)');
+  line(ctx,ds.map((d,i)=>[px(d),py(vs[i])]),CSS('--amber'),2.6);
+  dot(ctx,px(R.p.target_dist),py(R.vEx),CSS('--amber'),5.5);
+  cv._hit={px,py,ds,vs};
+}
+function drawRpm(R){
+  const cv=document.getElementById('cRpm'),{ctx,w,h}=setupCanvas(cv,230);
+  const ds=[];for(let d=3;d<=20;d+=1)ds.push(d);
+  const rp=ds.map(d=>{const pd=derive({...R.p,target_dist:d});
+    const v=requiredV0(d,R.p.launch_angle,pd,pd.Cd_axial*pd.A_axial);
+    return flywheel(v,pd,R.p.drive_model,shuttle(v,pd)).rpm0;});
+  const yr=[0,Math.ceil(Math.max(...rp)/200+1)*200];
+  const {px,py}=axes(ctx,{l:44,r:12,t:12,b:30},w,h,[3,20],yr,'target distance (m)','flywheel RPM',
+    null,y=>y.toFixed(0));
+  line(ctx,ds.map((d,i)=>[px(d),py(rp[i])]),CSS('--cyan'),2.6);
+  dot(ctx,px(R.p.target_dist),py(R.fw.rpm0),CSS('--cyan'),5.5);
+  cv._hit={px,py,ds,vs:rp,fmt:v=>v.toFixed(0)+' RPM'};
+}
+function drawEnergy(R){
+  const cv=document.getElementById('cEnergy'),{ctx,w,h}=setupCanvas(cv,230);
+  const rows=[
+    {n:'Flywheel releases',v:R.fw.dE_fw,c:CSS('--amber'),base:0},
+    {n:'− slip loss',v:R.fw.slip_loss,c:CSS('--coral'),base:R.fw.dE_fw-R.fw.slip_loss},
+    {n:'− shuttle KE',v:R.sh.KE_move-R.sh.KE_can,c:CSS('--faint'),base:R.sh.KE_can},
+    {n:'= Can KE (delivered)',v:R.sh.KE_can,c:CSS('--green'),base:0},
+  ];
+  const M={l:120,r:16,t:8,b:26}, xmax=Math.ceil(R.fw.dE_fw/20+1)*20;
+  ctx.clearRect(0,0,w,h);
+  const px=x=>M.l+x/xmax*(w-M.l-M.r);
+  ctx.strokeStyle=CSS('--gridln');ctx.lineWidth=1;ctx.font='10px '+CSS('--mono');ctx.fillStyle=CSS('--dim');
+  for(let g=0;g<=xmax;g+=Math.ceil(xmax/5/10)*10){ctx.beginPath();
+    ctx.moveTo(px(g),M.t);ctx.lineTo(px(g),h-M.b);ctx.stroke();
+    ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(g,px(g),h-M.b+5);}
+  const bh=(h-M.t-M.b)/rows.length-8;
+  rows.forEach((r,i)=>{const y=M.t+i*((h-M.t-M.b)/rows.length)+4;
+    const x0=px(r.base),x1=px(r.base+r.v);
+    ctx.fillStyle=r.c;roundRect(ctx,x0,y,Math.max(2,x1-x0),bh,4);ctx.fill();
+    ctx.fillStyle=CSS('--dim');ctx.font='11px '+CSS('--mono');ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.fillText(r.n,M.l-8,y+bh/2);
+    ctx.fillStyle=CSS('--ink');ctx.textAlign='left';
+    ctx.fillText(r.v.toFixed(0)+' J',x1+6,y+bh/2);});
+  ctx.fillStyle=CSS('--faint');ctx.textAlign='center';ctx.fillText('energy (J)',(M.l+w-M.r)/2,h-10);
+  const pill=document.getElementById('effPill');
+  pill.textContent=R.eff.toFixed(0)+'% to can';
+  pill.className='pill '+(R.eff>40?'good':R.eff>25?'warn':'crit');
+}
+function roundRect(ctx,x,y,w,h,r){r=Math.min(r,h/2,w/2);ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawFly(R){
+  const cv=document.getElementById('cFly'),{ctx,w,h}=setupCanvas(cv,230);
+  const dr=[];for(let d=0.05;d<=0.5001;d+=0.01)dr.push(d);
+  const pd=derive(R.p);
+  const mf=dr.map(d=>flywheel(R.vEx,{...pd,droop:d},'friction',R.sh).m_disk_total);
+  const mp=dr.map(d=>flywheel(R.vEx,{...pd,droop:d},'positive',R.sh).m_disk_total);
+  const yr=[0,Math.min(20,Math.ceil(Math.max(mf[0])+1))];
+  const {px,py}=axes(ctx,{l:36,r:12,t:12,b:30},w,h,[5,50],yr,'droop (%)','flywheel mass (kg)');
+  line(ctx,dr.map((d,i)=>[px(d*100),py(Math.min(mf[i],yr[1]))]),CSS('--amber'),2.4);
+  line(ctx,dr.map((d,i)=>[px(d*100),py(Math.min(mp[i],yr[1]))]),CSS('--cyan'),2.4);
+  const cm=R.drive_model==='positive'?R.fwP.m_disk_total:R.fwF.m_disk_total;
+  dot(ctx,px(R.p.droop*100),py(Math.min(cm,yr[1])),
+    R.p.drive_model==='positive'?CSS('--cyan'):CSS('--amber'),5.5);
+  cv._hit={px,py,ds:dr.map(d=>d*100),vs:mf,vs2:mp,fmt:v=>v.toFixed(1)+' kg'};
+}
+function drawRech(R){
+  const cv=document.getElementById('cRech'),{ctx,w,h}=setupCanvas(cv,230);
+  const Pw=[];for(let x=50;x<=800;x+=15)Pw.push(x);
+  const tf=Pw.map(x=>R.fwF.dE_fw/(R.p.eta_motor*R.p.eta_ctrl)/x);
+  const tp=Pw.map(x=>R.fwP.dE_fw/(R.p.eta_motor*R.p.eta_ctrl)/x);
+  const yr=[0,8];
+  const {px,py}=axes(ctx,{l:32,r:12,t:12,b:30},w,h,[50,800],yr,'motor power (W)','recharge (s)');
+  // report 500-750W band
+  ctx.fillStyle='rgba(242,166,59,.10)';ctx.fillRect(px(500),12,px(750)-px(500),h-42);
+  line(ctx,Pw.map((x,i)=>[px(x),py(Math.min(tf[i],8))]),CSS('--amber'),2.4);
+  line(ctx,Pw.map((x,i)=>[px(x),py(Math.min(tp[i],8))]),CSS('--cyan'),2.4);
+  ctx.strokeStyle=CSS('--faint');ctx.setLineDash([3,3]);ctx.beginPath();
+  ctx.moveTo(px(50),py(R.p.t_reload));ctx.lineTo(px(800),py(R.p.t_reload));ctx.stroke();ctx.setLineDash([]);
+}
+
+function findings(R){
+  const F=[
+    {t:'Friction drive loses ~half the energy to slip',p:'crit',
+     b:`A flywheel that friction-drives the shuttle from rest is capped near <span class="metric">50%</span>
+        efficiency — the classic clutch-launch limit. At ${(R.p.droop*100).toFixed(0)}% droop it's about
+        <span class="metric">${(R.fwF.eta*100).toFixed(0)}%</span>, so wall-to-can efficiency is only
+        <span class="metric">${R.eff.toFixed(0)}%</span>. A positive/CVT-matched drive is the single
+        biggest lever — it roughly halves flywheel, motor, and battery demand.`},
+    {t:'Direct-contact flywheels are heavy & slow',p:'warn',
+     b:`Because the rim contacts the shuttle 1:1, rim speed is locked to the low launch speed
+        (~${R.fw.v_surf0.toFixed(0)} m/s), forcing a heavy <span class="metric">${R.fwF.m_disk_total.toFixed(1)} kg</span>
+        wheel at just <span class="metric">${R.fwF.rpm0.toFixed(0)} RPM</span>. Putting a small drive roller on
+        the flywheel shaft (a reduction) lets the wheel spin faster and shed most of that mass for the same energy.`},
+    {t:'Flywheel containment is not a concern at this speed',p:'good',
+     b:`Rim speed is only <span class="metric">${R.fw.v_surf0.toFixed(0)} m/s</span> vs. hundreds of m/s for a
+        burst risk. Stored energy is a modest <span class="metric">${R.fw.E_stored.toFixed(0)} J</span>.
+        Still add an overspeed cutoff and a shroud, but this is inherently benign.`},
+    {t:'The battery is oversized for energy, sized by peak',p:'good',
+     b:`At <span class="metric">${R.mb.E_elec_cycle.toFixed(0)} J</span>/launch the 360 Wh pack gives
+        <span class="metric">${motorBattery(R.fwF,R.p).launches.toFixed(0)}</span> shots — a full day easily.
+        The pack is chosen by peak current & BMS headroom, not capacity. A smaller, lighter pack is viable.`},
+    {t:'g-load on the can is the risk to watch first',p:'warn',
+     b:`Design g-load is <span class="metric">${R.sh.g_load.toFixed(0)} g</span> over
+        ${(R.sh.t*1000).toFixed(0)} ms. Carbonation foaming vs. g is unknown until bench-tested — this is the
+        #1 thing a user would complain about. Longer rail = gentler: at 1.0 m it drops to
+        <span class="metric">${(R.vEx*R.vEx/2/1.0/9.81).toFixed(0)} g</span>.`},
+    {t:'Targeting accuracy, not launch power, is the hard part',p:'warn',
+     b:`Getting the can to ${R.p.target_dist.toFixed(0)} m needs only <span class="metric">${R.vEx.toFixed(1)} m/s</span> —
+        trivial mechanically. Hitting a moving person's hands with UWB (±10–30 cm outdoors) + wind is where
+        accuracy and product-liability risk actually live.`},
+  ];
+  document.getElementById('findings').innerHTML=F.map(f=>
+    `<div class="find"><h3><span class="pill ${f.p}">${f.p}</span>${f.t}</h3><p>${f.b}</p></div>`).join('');
+}
+function interlock(){
+  const C=['CAN PRESENT','SHUTTLE HOME','FLYWHEEL READY','TARGET VALID','TARGET VERIFIED',
+    'CORRIDOR CLEAR','NO FAULT','E-STOP CLOSED','BATTERY OK','MOTOR TEMP OK'];
+  document.getElementById('gate').innerHTML=C.map((c,i)=>
+    `<span class="cond"><b>✓</b> ${c}</span>`+(i<C.length-1?'<span class="andgate">AND</span>':'')).join('');
+}
+function specTable(R){
+  const rows=[
+    ['Beverage can','355 mL, 0.37 kg, Ø66 mm',''],
+    ['Moving mass (can+shuttle)',R.sh.m_move.toFixed(2),'kg'],
+    ['Required launch velocity',R.vEx.toFixed(2),'m/s'],
+    ['Shuttle acceleration',R.sh.a.toFixed(0)+' ('+R.sh.g_load.toFixed(1)+' g)','m/s²'],
+    ['Wheel normal force (per wheel)',R.sh.N_req.toFixed(0),'N'],
+    ['Flywheel spin-up speed',R.fw.rpm0.toFixed(0),'RPM'],
+    ['Flywheel inertia (total)',(R.fw.I_total*1e3).toFixed(1),'g·m²'],
+    ['Energy released / launch',R.fw.dE_fw.toFixed(0),'J'],
+    ['Motor recharge power',R.mb.P_recharge_el.toFixed(0),'W'],
+    ['Peak battery current',R.mb.I_batt.toFixed(1),'A'],
+    ['Launches per charge',R.mb.launches.toFixed(0),''],
+  ];
+  document.getElementById('specTable').innerHTML=
+    '<tr><th>Parameter</th><th>Value</th><th></th></tr>'+
+    rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td style="color:var(--faint)">${r[2]}</td></tr>`).join('');
+}
+
+// generic hover for xy line charts
+function bindHover(id,tipId){
+  const cv=document.getElementById(id),tip=document.getElementById(tipId);
+  function move(ev){
+    const h=cv._hit; if(!h||!h.ds)return;
+    const rect=cv.getBoundingClientRect();
+    const mx=(ev.touches?ev.touches[0].clientX:ev.clientX)-rect.left;
+    let bi=0,bd=1e9;
+    h.ds.forEach((d,i)=>{const X=h.px(d);if(Math.abs(X-mx)<bd){bd=Math.abs(X-mx);bi=i;}});
+    const X=h.px(h.ds[bi]),Y=h.py(h.vs[bi]);
+    tip.style.left=X+'px';tip.style.top=Y+'px';tip.style.opacity=1;
+    const f=h.fmt||(v=>v.toFixed(1));
+    tip.textContent=`${h.ds[bi].toFixed(h.ds[bi]<3?1:0)} → ${f(h.vs[bi])}`;
+  }
+  cv.addEventListener('mousemove',move);cv.addEventListener('touchmove',move,{passive:true});
+  cv.addEventListener('mouseleave',()=>tip.style.opacity=0);
+  cv.addEventListener('touchend',()=>setTimeout(()=>tip.style.opacity=0,1200));
+}
+
+let raf=null;
+function render(){
+  if(raf)cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(()=>{
+    const R=computeAll(P);
+    if(!isFinite(R.vEx)){return;}
+    tiles(R);chain(R);
+    drawTraj(R);drawVel(R);drawRpm(R);drawEnergy(R);drawFly(R);drawRech(R);
+    findings(R);specTable(R);
+  });
+}
+buildControls();interlock();
+['cVel','cRpm','cFly'].forEach((c,i)=>bindHover(c,['tipVel','tipRpm','tipFly'][i]));
+render();
+let rt=null;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,120);});
+</script>
