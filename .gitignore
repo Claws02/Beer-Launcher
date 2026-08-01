@@ -19,3 +19,6 @@ slprj/
 # scratch
 scratch/
 *.tmp
+
+# Octave
+octave-workspace

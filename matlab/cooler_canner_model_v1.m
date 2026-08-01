@@ -1,157 +1,59 @@
 function R = cooler_canner_model_v1(P)
-%COOLER_CANNER_MODEL_V1  Analytical + numerical dynamic model of the launcher.
+%COOLER_CANNER_MODEL_V1  The full Cooler Canner engineering chain.
 %
-%   R = COOLER_CANNER_MODEL_V1(P) takes the parameter struct from
-%   COOLER_CANNER_PARAMS and returns a results struct R that walks the full
-%   engineering chain from the report (Sec. 39):
+%   R = COOLER_CANNER_MODEL_V1(P)
 %
-%     target distance -> launch velocity -> shuttle velocity ->
-%     flywheel speed  -> flywheel inertia -> motor power ->
-%     battery current -> battery capacity
+%   Walks the chain the Preliminary Engineering Report asks for (Sec. 39):
 %
-%   Base MATLAB only (ode45 + fzero). Verified against the Python engine in
-%   ../python/cooler_canner_sim.py (numbers match to plotting precision).
+%     target distance -> required trajectory -> can launch velocity
+%     -> shuttle velocity -> flywheel speed -> flywheel inertia
+%     -> motor torque -> motor power -> battery current -> battery capacity
+%
+%   Returns a results struct:
+%     R.v_exit      required launch / shuttle exit velocity   [m/s]
+%     R.v_vac       drag-free reference                       [m/s]
+%     R.v_arr       arrival speed at the recipient            [m/s]
+%     R.shuttle     CC_SHUTTLE struct
+%     R.fw_friction CC_FLYWHEEL struct, Coulomb-clutch case
+%     R.fw_positive CC_FLYWHEEL struct, positive/CVT drive
+%     R.fw          whichever P.drive_model selects
+%     R.motor       CC_MOTOR_BATTERY struct
+%     R.energy_residual  self-check, must be ~0
+%
+%   Base MATLAB only. Verified against the Python engine - see CC_VERIFY.
+%
+%   See also COOLER_CANNER_PARAMS, RUN_COOLER_CANNER_V1, CC_FAULT_STUDY.
 
-    if nargin < 1, P = cooler_canner_params(); end
+    if nargin < 1 || isempty(P), P = cooler_canner_params(); end
     R.P = P;
 
-    % ================================================================
-    % 1. PROJECTILE  (target distance -> required launch velocity)
-    % ================================================================
-    CdA = P.Cd_axial * P.A_axial;            % nose-forward flight
-    R.v_exit  = required_v0(P.target_dist, P.launch_angle, P, CdA);
-    R.v_vac   = vacuum_v0(P.target_dist, P.launch_angle, P);
-    R.v_arr   = arrival_speed(R.v_exit, P.launch_angle, P, CdA);
-    R.KE_arr  = 0.5*P.m_can*R.v_arr^2;
+    % ---- 1. projectile: distance -> required launch velocity -----------
+    [R.v_exit, R.v_vac] = cc_required_velocity(P.target_dist, P.launch_angle, P);
+    [~, T]   = cc_projectile(R.v_exit, P.launch_angle, P);
+    R.v_arr  = T.v_arrival;
+    R.t_flight = T.t_flight;
+    R.KE_arr = 0.5*P.m_can*R.v_arr^2;
+    R.traj   = T;
 
-    % ================================================================
-    % 2. SHUTTLE ACCELERATION  (v -> a, time, g-load, force, traction)
-    % ================================================================
-    m_move   = P.m_can + P.m_shuttle;
-    R.m_move = m_move;
-    R.a      = R.v_exit^2 / (2*P.L_rail);    % constant-a assumption
-    R.t_acc  = R.v_exit / R.a;               % = 2 L / v
-    R.g_load = R.a / P.g;
-    R.F_fric = P.mu_rail * m_move * P.g;
-    R.F_acc  = m_move * R.a;
-    R.F_tot  = R.F_acc + R.F_fric;
-    R.N_req  = R.F_tot / (P.n_fw * P.mu_wheel);   % per-wheel normal force
-    R.KE_move= 0.5*m_move*R.v_exit^2;
-    R.KE_can = 0.5*P.m_can*R.v_exit^2;
-    R.W_fric = R.F_fric * P.L_rail;
+    % ---- 2. shuttle ----------------------------------------------------
+    R.shuttle = cc_shuttle(R.v_exit, P);
 
-    % ================================================================
-    % 3. FLYWHEEL SIZING  (friction-drive honest case + positive goal)
-    % ================================================================
-    R.fw_friction = flywheel_sizing(R.v_exit, P, 'friction', R);
-    R.fw_positive = flywheel_sizing(R.v_exit, P, 'positive', R);
-    switch lower(P.drive_model)
-        case 'positive', R.fw = R.fw_positive;
-        otherwise,       R.fw = R.fw_friction;
-    end
-
-    % ================================================================
-    % 4. MOTOR & BATTERY
-    % ================================================================
-    R.mb = motor_battery(R.fw, P);
-
-    % ================================================================
-    % 5. ENERGY-BALANCE SELF-CHECK
-    % ================================================================
-    R.energy_residual = R.fw.E_useful + R.fw.slip_loss - R.fw.dE_fw;
-end
-
-% ====================================================================
-% ---- subfunctions --------------------------------------------------
-% ====================================================================
-function fw = flywheel_sizing(v_exit, P, model, R)
-    d = P.droop;  r = P.r_fw;
-    E_useful = R.KE_move + R.W_fric;
-    if strcmpi(model,'friction')
-        eta = (1-d)/(2-d);        % Coulomb slip ceiling (<= 0.5)
+    % ---- 3. flywheel (both drive models, always) ------------------------
+    R.fw_friction = cc_flywheel(R.v_exit, P, 'friction', R.shuttle);
+    R.fw_positive = cc_flywheel(R.v_exit, P, 'positive', R.shuttle);
+    if strcmpi(P.drive_model, 'positive')
+        R.fw = R.fw_positive;
     else
-        eta = P.eta_drive_ideal;  % positive/CVT-coupled goal
+        R.fw = R.fw_friction;
     end
-    dE_fw  = E_useful / eta;
-    w1 = v_exit / r;              % surface-matched speed at release
-    w0 = w1 / (1-d);             % pre-spin speed
-    I_total = dE_fw / (0.5*(w0^2 - w1^2));
-    I_each  = I_total / P.n_fw;
-    m_disk_each = 2*I_each / r^2;                 % solid disk I=0.5 m r^2
-    fw.model   = model;   fw.eta = eta;
-    fw.E_useful= E_useful; fw.dE_fw = dE_fw;
-    fw.slip_loss = dE_fw - E_useful;
-    fw.I_total = I_total; fw.I_each = I_each;
-    fw.m_disk_each = m_disk_each; fw.m_disk_total = m_disk_each*P.n_fw;
-    fw.w0 = w0; fw.w1 = w1;
-    fw.rpm0 = w0*60/(2*pi); fw.rpm1 = w1*60/(2*pi);
-    fw.E_stored = 0.5*I_total*w0^2;
-    fw.v_surf0  = w0*r;
-end
 
-function mb = motor_battery(fw, P)
-    E_restore_mech   = fw.dE_fw;
-    mb.E_elec_cycle  = E_restore_mech/(P.eta_motor*P.eta_ctrl);
-    mb.P_recharge_el = mb.E_elec_cycle/P.t_reload + P.P_aux;
-    mb.torque_avg    = fw.I_total*(fw.w0-fw.w1)/P.t_reload;
-    mb.I_batt        = mb.P_recharge_el/P.V_batt;
-    mb.V_sag         = P.V_batt - mb.I_batt*P.R_int;
-    t_cold           = 6.0;
-    mb.P_cold        = fw.E_stored/(P.eta_motor*P.eta_ctrl)/t_cold;
-    mb.I_cold        = mb.P_cold/P.V_batt;
-    mb.launches      = P.batt_Wh*3600/mb.E_elec_cycle;
-end
+    % ---- 4. motor & battery ---------------------------------------------
+    R.motor          = cc_motor_battery(R.fw, P);
+    R.motor_friction = cc_motor_battery(R.fw_friction, P);
+    R.motor_positive = cc_motor_battery(R.fw_positive, P);
 
-% ---- projectile helpers -------------------------------------------
-function [t,x,y,spd] = drag_traj(v0, theta_deg, P, CdA)
-    th = deg2rad(theta_deg);
-    k  = 0.5*P.rho_air*CdA/P.m_can;
-    odef = @(t,s) [ s(3);
-                    s(4);
-                   -k*hypot(s(3),s(4))*s(3);
-                   -P.g - k*hypot(s(3),s(4))*s(4) ];
-    ev = @(t,s) deal(s(2)+3, 1, -1);   % stop 3 m below muzzle
-    opt = odeset('RelTol',1e-6,'AbsTol',1e-8,'Events',ev,'MaxStep',0.01);
-    s0 = [0; P.h_launch; v0*cos(th); v0*sin(th)];
-    sol = ode45(odef, [0 6], s0, opt);
-    t = sol.x(:); x = sol.y(1,:).'; y = sol.y(2,:).';
-    spd = hypot(sol.y(3,:), sol.y(4,:)).';
-end
-
-function R = range_at_target_height(v0, theta_deg, P, CdA)
-    [~,x,y,~] = drag_traj(v0, theta_deg, P, CdA);
-    ht = P.h_target;  [~,apex] = max(y);  R = NaN;
-    for i = apex:numel(y)-1
-        if (y(i)-ht)*(y(i+1)-ht) <= 0 && y(i+1) <= y(i)
-            f = (y(i)-ht)/(y(i)-y(i+1)+1e-12);
-            R = x(i) + f*(x(i+1)-x(i));  return
-        end
-    end
-end
-
-function v = vacuum_v0(Rt, theta_deg, P)
-    th = deg2rad(theta_deg);  dh = P.h_target - P.h_launch;
-    denom = 2*cos(th)^2*(Rt*tan(th) - dh);
-    if denom <= 0, v = NaN; else, v = sqrt(P.g*Rt^2/denom); end
-end
-
-function v = required_v0(Rt, theta_deg, P, CdA)
-    f  = @(v) range_at_target_height(v, theta_deg, P, CdA) - Rt;
-    vg = vacuum_v0(Rt, theta_deg, P);
-    if ~isfinite(vg), vg = sqrt(Rt*P.g); end
-    lo = 0.6*vg;  hi = 1.15*vg;
-    for k=1:12, fl=f(lo); if isfinite(fl)&&fl<0, break; end; lo=lo*0.8; end
-    for k=1:12, fh=f(hi); if isfinite(fh)&&fh>0, break; end; hi=hi*1.25; end
-    try, v = fzero(f, [lo hi]); catch, v = NaN; end
-end
-
-function s = arrival_speed(v0, theta_deg, P, CdA)
-    [~,~,y,spd] = drag_traj(v0, theta_deg, P, CdA);
-    ht = P.h_target; [~,apex] = max(y); s = spd(end);
-    for i = apex:numel(y)-1
-        if (y(i)-ht)*(y(i+1)-ht) <= 0 && y(i+1) <= y(i)
-            f = (y(i)-ht)/(y(i)-y(i+1)+1e-12);
-            s = spd(i) + f*(spd(i+1)-spd(i));  return
-        end
-    end
+    % ---- 5. energy-balance self-check ------------------------------------
+    % useful + slip losses must equal what the flywheel released
+    R.energy_residual = R.fw.E_useful + R.fw.slip_loss - R.fw.dE_fw;
+    R.wall_to_can_eff = R.shuttle.KE_can / R.fw.dE_fw * 100;
 end
