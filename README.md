@@ -24,6 +24,7 @@ User Distance → Required Trajectory → Can Launch Velocity → Shuttle Veloci
 | Want to… | Open |
 |---|---|
 | **Play with the live model** (sliders, charts, updates on-device) | **`docs/index.html`** — open directly, or via GitHub Pages once enabled: `https://<user>.github.io/Beer-Launcher/` |
+| **⚠️ See how it breaks** — live fault simulator, fault tree, FMEA | **`docs/faults.html`** — the Fault Review Console |
 | **Run the real model in MATLAB** on the iPad | `matlab/` in **MATLAB Online** / **MATLAB Mobile** — see [`matlab/README.md`](matlab/README.md) |
 | **Read the engineering** with plots | the [`engineering/`](engineering/) docs (render right here on GitHub) |
 
@@ -41,21 +42,27 @@ User Distance → Required Trajectory → Can Launch Velocity → Shuttle Veloci
 Beer-Launcher/
 ├── docs/
 │   ├── index.html          ← the live iPad console (self-contained)
+│   ├── faults.html         ← ⚠️ Fault Review Console (live fault simulator)
 │   ├── results.json        ← machine-readable results (single source of truth)
-│   └── figures/            ← 10 publication figures (PNG, from the Python engine)
+│   ├── fault_results.json  ← fault-analysis results
+│   └── figures/            ← 16 publication figures (PNG, from the Python engines)
 ├── matlab/                 ← Cooler Canner Dynamic Model V1 (the report's ask)
 │   ├── cooler_canner_params.m     ← ONE parameter file — edit everything here
 │   ├── cooler_canner_model_v1.m   ← the model (projectile→shuttle→flywheel→motor→battery)
 │   └── run_cooler_canner_v1.m     ← driver: prints report + plots
 ├── python/
-│   └── cooler_canner_sim.py        ← verified engine; regenerates every figure + results.json
+│   ├── cooler_canner_sim.py        ← verified engine; regenerates every figure + results.json
+│   └── fault_analysis.py           ← fault engine; reads results.json so it can't drift
 └── engineering/            ← the written analysis
     ├── 01_system_architecture.md
     ├── 02_physics_derivations.md
     ├── 03_power_energy_budget.md
     ├── 04_safety_failure_modes.md
     ├── 05_findings_and_recommendations.md
-    └── 06_simulink_architecture.md
+    ├── 06_simulink_architecture.md
+    ├── 07_electrical_fault_analysis.md   ← ⚠️ interlock integrity, sensor fail-modes, EMI
+    ├── 08_fault_findings.md              ← ⚠️ what breaks + the 3 changes that fix it
+    └── 09_dfmea_and_fault_tree.md        ← ⚠️ DFMEA/RPN + fault trees + test matrix
 ```
 
 ---
@@ -94,12 +101,51 @@ Full numbers, live and adjustable, in `docs/index.html`.
 
 ---
 
+---
+
+## ⚠️ Fault review — read this before building anything
+
+A quantitative fault study ([`08_fault_findings.md`](engineering/08_fault_findings.md))
+found **four independent fault paths that all produce the same failure: the can lands
+short.** Short is the dangerous direction — it's the space between the launcher and the
+recipient, where bystanders are.
+
+| Fault | Effect at the design point |
+|---|---|
+| **Traction cliff** — μ below 0.68 (only 20 % margin) | damp surface → **lands 3.4 m short**; wet + sand → **5.7 m short** |
+| **Exit-velocity error dominates accuracy** | ±3 % velocity = ±0.60 m — 2× every other error source combined |
+| **Slip heating** degrades μ at high fire rate | 80 K tyre rise at 1 shot/s → self-reinforcing failure loop |
+| **Motor Kv sized at nominal 36 V** | can't reach commanded RPM below **54 % battery** → short throws |
+| **Brake load** (not previously analysed) | 36 g/cycle, >10⁴ cycles/day → fatigue + wear → μ drift |
+
+Plus: **8 of the 10 interlock conditions have a credible fail-*dangerous* mode**
+([`07`](engineering/07_electrical_fault_analysis.md)) — including a closed speed loop
+that turns an encoder fault into **overspeed runaway**, and a welded contactor that
+silently makes the E-stop decorative.
+
+### The three changes that close them
+
+1. **Rail 0.6 → 0.9 m.** Restores friction margin, drops can g-load 9.0 → 6.0 g, and
+   creates a **21–41 ms window to verify velocity before release**. At 0.6 m that window
+   exists only while nothing is wrong — it collapses to zero exactly when μ degrades.
+2. **Closed-loop exit velocity + abort-capable release.** Out of tolerance → inhibit
+   release, brake with the can retained. Turns *"unsafe short throw"* (S=9) into
+   *"no throw, fault light"* (S=2). Only possible after change #1.
+3. **Seal the drive surfaces; size motor Kv at 30 V.** This is a beach product — sand and
+   water are operating conditions, not anomalies.
+
+---
+
 ## Verification status
 
 - ✅ **Python engine executed** — energy balance closes to `0.00e+00 J`; time-domain
   launch sim (10.32 m/s) matches the analytical target (10.27 m/s); all 10 figures rendered.
-- ✅ **Live console executed** in headless Chromium at iPad + phone widths — no JS
-  errors; live values match the Python engine to displayed precision; interactions verified.
+- ✅ **Fault engine executed** — 6,000-sample Monte Carlo + traction/thermal/battery/brake
+  studies; contamination landing distances cross-validated by two independent integrators
+  (agree to 3 cm); 6 further figures rendered.
+- ✅ **Both consoles executed** in headless Chromium at iPad + phone widths — no JS
+  errors, no horizontal overflow; live values match the Python engines to displayed
+  precision; every preset and interaction verified.
 - ⚠️ **MATLAB `.m` files not executed here** (no MATLAB/Octave in the build sandbox).
   Physics is identical to the executed Python engine and was syntax-reviewed — run
   once on MATLAB Online to confirm the plots.

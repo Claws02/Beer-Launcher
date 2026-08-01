@@ -1,5 +1,14 @@
 # 04 · Safety & Failure Modes
 
+> ⚠️ **Superseded in part.** This document is a *hazard list* written at concept
+> stage. The quantitative fault analysis that followed corrects two of its
+> judgements — the drive-slip issue is a **safety** problem, not just an efficiency
+> one, and the interlock in §"Launch interlock" assumes sensors tell the truth, which
+> 8 of 10 do not under fault. Read it with:
+> [07 · Electrical Fault Analysis](07_electrical_fault_analysis.md) ·
+> [08 · Fault Findings](08_fault_findings.md) ·
+> [09 · DFMEA & Fault Tree](09_dfmea_and_fault_tree.md).
+
 > Safety is a **first-class design input**, not an afterthought. This is a machine
 > that throws a hard object toward a person — the failure modes drive the
 > architecture. Governing standards: **ISO 13850** (E-stop), **ISO 13849-1**

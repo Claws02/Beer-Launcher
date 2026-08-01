@@ -1,0 +1,615 @@
+<title>Cooler Canner — Fault Review Console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<style>
+  /* ============================================================
+     COOLER CANNER — FAULT REVIEW CONSOLE
+     Same glass-cockpit world as the V1 console, shifted red:
+     this page is about what breaks.
+     Self-contained: no external fonts, scripts, or images.
+     ============================================================ */
+  :root{
+    --bg:#0a0c10; --panel:#141b22; --panel2:#18212a; --raise:#1d2833;
+    --edge:#2c3b48; --edge2:#3a4d5e;
+    --ink:#eef2f6; --dim:#a8b6c2; --faint:#6a7a88;
+    --amber:#f2a63b; --cyan:#39c0cc; --green:#54ba74;
+    --coral:#ec6a5e; --crit:#e04b3f; --violet:#a99bf0; --warn:#f2c14e;
+    --grid:rgba(126,158,183,.13); --gridln:rgba(126,158,183,.22);
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:
+    radial-gradient(1100px 550px at 75% -10%, #241820 0%, transparent 60%),
+    radial-gradient(900px 500px at 0% 100%, #101a22 0%, transparent 55%),
+    var(--bg);
+    color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+  body{padding:0 0 64px;overflow-x:hidden}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+  a{color:var(--cyan);text-decoration:none} a:hover{text-decoration:underline}
+  h1,h2,h3{margin:0;text-wrap:balance;font-weight:650;letter-spacing:.2px}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:var(--mono);text-transform:uppercase;letter-spacing:.22em;
+    font-size:11px;color:var(--faint)}
+
+  header{border-bottom:1px solid var(--edge);
+    background:linear-gradient(180deg,rgba(48,26,30,.5),rgba(10,12,16,.2));
+    padding:22px 0 20px;margin-bottom:22px}
+  .hdr{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .badge{width:52px;height:52px;border-radius:11px;flex:0 0 auto;
+    background:conic-gradient(from 200deg,#e04b3f,#f2a63b,#7a1f2b,#e04b3f);
+    display:grid;place-items:center;box-shadow:var(--shadow);position:relative}
+  .badge::after{content:"";position:absolute;inset:3px;border-radius:8px;background:var(--panel)}
+  .badge span{position:relative;z-index:1;font-size:23px}
+  .htxt h1{font-size:clamp(20px,3.4vw,29px)}
+  .htxt .sub{color:var(--dim);font-size:13.5px;margin-top:3px}
+  .status{margin-left:auto;display:flex;gap:8px;align-items:center;font-family:var(--mono);
+    font-size:11.5px;color:var(--dim);border:1px solid var(--crit);border-radius:999px;
+    padding:6px 12px;background:rgba(224,75,63,.10)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--crit);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,75,63,.5)}70%{box-shadow:0 0 0 7px rgba(224,75,63,0)}
+    100%{box-shadow:0 0 0 0 rgba(224,75,63,0)}}
+  @media (prefers-reduced-motion:reduce){.dot{animation:none}}
+
+  section{margin:32px 0}
+  .sechead{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .sechead h2{font-size:18px}
+  .sechead .idx{font-family:var(--mono);color:var(--crit);font-size:13px}
+  .lead{color:var(--dim);font-size:14.5px;line-height:1.65;max-width:72ch}
+  .lead b{color:var(--ink)}
+
+  .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--edge);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+
+  /* fault tiles */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.tiles{grid-template-columns:1fr}}
+  .tile{background:linear-gradient(180deg,var(--raise),var(--panel));border:1px solid var(--edge);
+    border-radius:12px;padding:13px 14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--crit)}
+  .tile.w::before{background:var(--warn)} .tile.g::before{background:var(--green)}
+  .tile .lab{font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;
+    font-size:10px;color:var(--faint)}
+  .tile .val{font-family:var(--mono);font-size:24px;font-weight:600;margin-top:5px;line-height:1.05}
+  .tile .val small{font-size:12.5px;color:var(--dim);margin-left:3px}
+  .tile .note{font-size:11px;color:var(--faint);margin-top:6px;line-height:1.45}
+
+  /* controls */
+  .ctrls{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 22px}
+  @media(max-width:900px){.ctrls{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.ctrls{grid-template-columns:1fr}}
+  .ctrl label{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:12.5px;color:var(--dim);margin-bottom:7px}
+  .ctrl label b{font-family:var(--mono);color:var(--ink);font-weight:600;font-size:13px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:4px;
+    background:linear-gradient(90deg,#8a3a30,var(--edge2));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffd488,var(--amber));border:2px solid #16202a;
+    box-shadow:0 2px 6px rgba(0,0,0,.55);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--amber);
+    border:2px solid #16202a;cursor:pointer}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+  .preset{font-family:var(--mono);font-size:11.5px;padding:8px 12px;border-radius:9px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--edge2);color:var(--dim)}
+  .preset:hover{color:var(--ink);border-color:var(--amber)}
+  .preset.on{background:var(--amber);color:#16202a;font-weight:700;border-color:var(--amber)}
+
+  /* verdict banner */
+  .verdict{margin-top:16px;border-radius:11px;padding:14px 16px;font-family:var(--mono);
+    font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid}
+  .verdict.ok{background:rgba(84,186,116,.10);border-color:var(--green);color:var(--green)}
+  .verdict.warn{background:rgba(242,193,78,.10);border-color:var(--warn);color:var(--warn)}
+  .verdict.bad{background:rgba(224,75,63,.12);border-color:var(--crit);color:var(--crit)}
+  .verdict .big{font-size:17px;font-weight:700}
+
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  @media(max-width:860px){.charts{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--edge);
+    border-radius:14px;padding:14px 14px 10px;box-shadow:var(--shadow)}
+  .card h3{font-size:14px} .card .cap{font-size:11.5px;color:var(--faint);margin:3px 0 8px;font-family:var(--mono)}
+  canvas{display:block;width:100%;height:auto}
+
+  /* fault tree (pure CSS, no library) */
+  .tree{display:flex;flex-direction:column;gap:12px;align-items:center}
+  .tnode{border-radius:10px;padding:10px 14px;font-family:var(--mono);font-size:12.5px;
+    text-align:center;border:1px solid}
+  .tnode.top{background:rgba(224,75,63,.18);border-color:var(--crit);color:#ffd9d5;
+    font-size:14px;font-weight:700;padding:13px 20px}
+  .tnode.mid{background:rgba(242,166,59,.13);border-color:var(--amber);color:#ffe0b4;font-weight:650}
+  .branches{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%}
+  @media(max-width:820px){.branches{grid-template-columns:1fr}}
+  .branch{display:flex;flex-direction:column;gap:9px;align-items:stretch}
+  .leafs{display:flex;flex-direction:column;gap:6px}
+  .leaf{background:var(--panel2);border:1px solid var(--edge2);border-radius:8px;padding:8px 11px;
+    font-size:12px;color:var(--dim);font-family:var(--mono);line-height:1.4}
+  .leaf.hot{border-color:var(--crit);color:#f4b3ad;background:rgba(224,75,63,.08)}
+  .stem{width:2px;height:14px;background:var(--edge2);margin:0 auto}
+
+  /* tables */
+  .tblwrap{overflow-x:auto;border-radius:12px;border:1px solid var(--edge)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:620px}
+  th,td{border-bottom:1px solid var(--edge);padding:9px 11px;text-align:left;vertical-align:top}
+  th{font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em;font-size:10px;
+    color:var(--faint);font-weight:600;background:var(--panel2);position:sticky;top:0}
+  td.n{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  .chip{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:999px;
+    text-transform:uppercase;letter-spacing:.06em;border:1px solid;white-space:nowrap}
+  .chip.d{color:var(--crit);border-color:var(--crit);background:rgba(224,75,63,.10)}
+  .chip.s{color:var(--green);border-color:var(--green);background:rgba(84,186,116,.10)}
+  .chip.w{color:var(--warn);border-color:var(--warn);background:rgba(242,193,78,.10)}
+
+  /* fixes */
+  .fixes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  @media(max-width:860px){.fixes{grid-template-columns:1fr}}
+  .fix{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:16px;position:relative}
+  .fix .rank{font-family:var(--mono);font-size:10.5px;color:var(--green);letter-spacing:.1em;
+    text-transform:uppercase}
+  .fix h3{font-size:15px;margin:6px 0 9px}
+  .fix p{margin:0;color:var(--dim);font-size:13px;line-height:1.6}
+  .ba{display:flex;gap:10px;margin-top:11px;font-family:var(--mono);font-size:11.5px;flex-wrap:wrap}
+  .ba div{flex:1;min-width:110px;border-radius:8px;padding:8px 10px;border:1px solid}
+  .ba .before{border-color:var(--crit);color:#f4b3ad;background:rgba(224,75,63,.07)}
+  .ba .after{border-color:var(--green);color:#b6e6c4;background:rgba(84,186,116,.07)}
+
+  .foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--edge);color:var(--faint);
+    font-size:12.5px;line-height:1.75}
+</style>
+
+<header>
+  <div class="wrap hdr">
+    <div class="badge"><span>⚠️</span></div>
+    <div class="htxt">
+      <div class="eyebrow">Cooler Canner · Design Review</div>
+      <h1>Fault Review Console</h1>
+      <div class="sub">How this machine breaks — and the three changes that stop it, before anything is built.</div>
+    </div>
+    <div class="status"><span class="dot"></span> 5 FAULT PATHS FOUND</div>
+  </div>
+  <div class="wrap" style="margin-top:14px">
+    <a href="index.html" style="display:inline-flex;gap:9px;align-items:center;
+       border:1px solid var(--edge2);background:var(--panel);color:var(--cyan);
+       border-radius:10px;padding:9px 14px;font-family:var(--mono);font-size:12.5px">
+      ← <b>Launch Dynamics Console V1</b> — the baseline design this review examines
+    </a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <div class="sechead"><span class="idx">01</span><h2>The verdict</h2></div>
+    <p class="lead">The concept is sound. But the baseline has <b>four independent fault paths that
+      all produce the same failure — the can lands short</b> — and the 0.6 m rail offers a window to
+      catch it <b>only while nothing is wrong</b>: the moment friction degrades, the check collapses
+      to zero. Short is the dangerous direction: that's the space between the launcher and the
+      person, where bystanders are.</p>
+    <div class="tiles" id="verdictTiles"></div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">02</span><h2>Live fault simulator</h2></div>
+    <p class="lead">Set the operating conditions and watch where the can actually lands. Try the
+      presets — <b>"damp morning"</b> and <b>"beach: wet + sand"</b> are ordinary operating conditions
+      for this product, not edge cases.</p>
+    <div class="panel">
+      <div class="ctrls" id="ctrls"></div>
+      <div class="presets" id="presets"></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="charts">
+      <div class="card">
+        <h3>Where it actually lands</h3>
+        <div class="cap" id="trajCap">—</div>
+        <div><canvas id="cTraj"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>The traction cliff</h3>
+        <div class="cap">exit velocity vs μ · the cliff edge moves with rail length</div>
+        <div><canvas id="cCliff"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">03</span><h2>Fault tree — “can strikes an unintended person”</h2></div>
+    <p class="lead">Read this for <b>barriers, not causes</b>. The whole left branch — four independent
+      causes — collapses to <b>one</b> barrier: measure exit velocity and abort the release.</p>
+    <div class="panel">
+      <div class="tree">
+        <div class="tnode top">⛔ Can strikes an unintended person</div>
+        <div class="stem"></div>
+        <div class="branches">
+          <div class="branch">
+            <div class="tnode mid">Goes where it wasn't aimed</div>
+            <div class="leafs">
+              <div class="leaf hot">THROWS SHORT — traction cliff<br><span style="color:var(--faint)">sand/water · hot tyre · low battery · wear</span></div>
+              <div class="leaf hot">Exit velocity ±3% → ±0.6 m</div>
+              <div class="leaf">Wind / tumbling flight</div>
+              <div class="leaf">Release fails or releases late</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="tnode mid">Aimed at the wrong place</div>
+            <div class="leafs">
+              <div class="leaf hot">UWB stale packet — aims where they <i>were</i></div>
+              <div class="leaf">UWB range / bearing error</div>
+              <div class="leaf">Azimuth / elevation servo error</div>
+            </div>
+          </div>
+          <div class="branch">
+            <div class="tnode mid">Launch happens when it shouldn't</div>
+            <div class="leafs">
+              <div class="leaf hot">Interlock input fails TRUE</div>
+              <div class="leaf hot">Corridor sensor blind → reads “clear”</div>
+              <div class="leaf hot">E-stop defeated by welded contactor</div>
+              <div class="leaf">Fault latch cleared by reboot</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">04</span><h2>Interlock integrity — the AND gate is fed by liars</h2></div>
+    <p class="lead">The report's 10-condition interlock assumes sensors tell the truth. <b>8 of the 10
+      have a credible fail-dangerous mode.</b> The governing rule: every safety input must be biased so
+      that its most likely failure — open circuit, lost comms, frozen data — reads as <b>UNSAFE</b>.</p>
+    <div class="tblwrap"><table id="interlockTbl"></table></div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">05</span><h2>DFMEA — where the effort goes</h2></div>
+    <p class="lead">Risk Priority Number = Severity × Occurrence × Detection. <b>Three interventions
+      close the top six items.</b></p>
+    <div class="card"><div><canvas id="cPareto"></canvas></div></div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">06</span><h2>The three changes</h2></div>
+    <div class="fixes">
+      <div class="fix">
+        <div class="rank">★ Highest value</div>
+        <h3>Lengthen the rail 0.6 → 0.9 m</h3>
+        <p>One change, three fixes: restores friction margin, drops can g-load, and — critically —
+          <b>creates a window in which velocity can be checked before the can is released.</b>
+          At 0.6 m that window exists only while nothing is wrong; it vanishes the instant
+          friction degrades, which is the very fault it should catch.</p>
+        <div class="ba">
+          <div class="before">0.6 m · 9.0 g · μ margin 20%<br>window <b>11.6 ms</b> when clean →
+            <b>0 ms</b> the moment μ drops</div>
+          <div class="after">0.9 m · 6.0 g · μ margin 29%<br>window <b>21–41 ms</b> across the
+            whole realistic μ range</div>
+        </div>
+      </div>
+      <div class="fix">
+        <div class="rank">Safety-defining</div>
+        <h3>Closed-loop velocity + abort-capable release</h3>
+        <p>Measure shuttle velocity in that window. Out of tolerance → <b>inhibit release and brake
+          with the can retained.</b> Converts every “throws short at a bystander” fault into
+          “no throw, fault light.” Only possible if the rail is lengthened first.</p>
+        <div class="ba">
+          <div class="before">Failure = unsafe short throw <b>(S=9)</b></div>
+          <div class="after">Failure = no throw + fault <b>(S=2)</b></div>
+        </div>
+      </div>
+      <div class="fix">
+        <div class="rank">Free now, expensive later</div>
+        <h3>Seal the drive · size Kv at 30 V</h3>
+        <p>Shroud the rail and drive surfaces — this is a beach product, so sand and water are
+          <b>operating conditions, not anomalies</b>. And size motor Kv at the <b>minimum</b> pack
+          voltage, or the last half of every charge throws short.</p>
+        <div class="ba">
+          <div class="before">Kv @ 36 V → weak below <b>54% SoC</b></div>
+          <div class="after">Kv @ 30 V → full speed <b>all charge</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot wrap" style="padding:0">
+    <b style="color:var(--dim)">Cooler Canner — Fault Review.</b> Computed by
+    <span class="mono">python/fault_analysis.py</span> from the V1 model's own results, so the fault
+    analysis cannot drift from the design it analyses. Full write-ups in
+    <span class="mono">engineering/07–09</span>.<br>
+    <span style="color:var(--faint)">Concept-stage analysis. Friction coefficients, foam-vs-g, tyre
+    thermal behaviour and UWB accuracy are engineering estimates until bench-measured — the numbers
+    here define <i>what to test</i>, not what is proven.</span>
+  </div>
+</div>
+
+<script>
+/* ===================== PHYSICS (ported from fault_analysis.py) ===================== */
+const B = {
+  g:9.81, rho:1.18, m_can:0.37, d_can:0.066, h_can:0.123, Cd:0.80,
+  m_shuttle:0.60, mu_rail:0.05, r_fw:0.10, n_fw:2,
+  M_eff:3.902, v_surf0:12.84, N_nom:63.0,
+  h_launch:1.00, h_target:1.20, angle:40.0, target:10.0, rpm0:1226
+};
+B.A = Math.PI/4*B.d_can**2;
+B.CdA = B.Cd*B.A;
+B.m_move = B.m_can + B.m_shuttle;
+
+// state
+let S = { mu:0.85, soc:100, L:0.60, N:63.0 };
+
+function vPack(soc){ return 30 + 12*Math.pow(soc/100, 0.85); }
+
+function model(s){
+  const m = B.m_move, M = B.M_eff;
+  // battery limits achievable flywheel speed (Kv sized at nominal 36 V)
+  const rpmCap = B.rpm0*(vPack(s.soc)/36.0)*0.97;
+  const speedFrac = Math.min(1, rpmCap/B.rpm0);
+  const vsurf = B.v_surf0*speedFrac;
+  const v_c = M/(M+m)*vsurf;                       // lock-up speed
+  const a = Math.max((B.n_fw*s.mu*s.N - B.mu_rail*m*B.g)/m, 1e-9);
+  const d_lock = v_c*v_c/(2*a);
+  const locked = d_lock <= s.L;
+  const v_exit = locked ? v_c : Math.min(Math.sqrt(2*a*s.L), v_c);
+  const window_ms = locked ? (s.L-d_lock)/v_exit*1000 : 0;
+  const gload = v_exit*v_exit/(2*s.L)/B.g;
+  return {v_c, a, d_lock, locked, v_exit, window_ms, gload, speedFrac, rpmCap,
+          rpm: B.rpm0*speedFrac};
+}
+function flight(v0, angle){
+  const th = angle*Math.PI/180, k = 0.5*B.rho*B.CdA/B.m_can, dt=0.004;
+  let x=0, y=B.h_launch, vx=v0*Math.cos(th), vy=v0*Math.sin(th);
+  const X=[0], Y=[y]; let land=NaN;
+  for(let i=0;i<1600;i++){
+    const yp=y, xp=x, vyp=vy;
+    const s=Math.hypot(vx,vy);
+    const ax=-k*s*vx, ay=-B.g-k*s*vy;
+    x+=vx*dt; y+=vy*dt; vx+=ax*dt; vy+=ay*dt;
+    X.push(x); Y.push(y);
+    if(isNaN(land) && yp>B.h_target && y<=B.h_target && vyp<0){
+      const f=(yp-B.h_target)/(yp-y); land = xp+f*(x-xp);
+    }
+    if(y< -0.5) break;
+  }
+  return {X,Y,land};
+}
+// aim: what v0 the controller commands for the target, assuming nominal physics
+function aimV0(dist){
+  let lo=4, hi=25;
+  for(let i=0;i<40;i++){ const mid=(lo+hi)/2;
+    const L=flight(mid,B.angle).land;
+    if(isNaN(L) || L<dist) lo=mid; else hi=mid; }
+  return (lo+hi)/2;
+}
+const V_CMD = aimV0(B.target);   // 10.27 m/s
+
+/* ===================== CANVAS HELPERS ===================== */
+const CSS=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv,h){
+  const dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+  const w=cv.parentNode.clientWidth;
+  cv.width=w*dpr; cv.height=h*dpr; cv.style.height=h+'px';
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h); return {ctx,w,h};
+}
+function axes(ctx,M,w,h,xr,yr,xlab,ylab,yfmt){
+  ctx.font='10px '+CSS('--mono'); ctx.fillStyle=CSS('--dim');
+  const px=x=>M.l+(x-xr[0])/(xr[1]-xr[0])*(w-M.l-M.r);
+  const py=y=>h-M.b-(y-yr[0])/(yr[1]-yr[0])*(h-M.t-M.b);
+  ctx.strokeStyle=CSS('--gridln'); ctx.lineWidth=1; ctx.beginPath();
+  for(let i=0;i<=4;i++){ const y=yr[0]+(yr[1]-yr[0])*i/4, Y=py(y);
+    ctx.moveTo(M.l,Y); ctx.lineTo(w-M.r,Y);
+    ctx.textAlign='right'; ctx.textBaseline='middle';
+    ctx.fillText(yfmt?yfmt(y):y.toFixed(0),M.l-6,Y); }
+  for(let i=0;i<=5;i++){ const x=xr[0]+(xr[1]-xr[0])*i/5, X=px(x);
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillText(x.toFixed(x<3?2:0),X,h-M.b+5); }
+  ctx.stroke();
+  ctx.strokeStyle=CSS('--faint'); ctx.beginPath();
+  ctx.moveTo(M.l,M.t); ctx.lineTo(M.l,h-M.b); ctx.lineTo(w-M.r,h-M.b); ctx.stroke();
+  ctx.fillStyle=CSS('--faint'); ctx.textAlign='center';
+  ctx.fillText(xlab,(M.l+w-M.r)/2,h-10);
+  ctx.save(); ctx.translate(10,(M.t+h-M.b)/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center'; ctx.fillText(ylab,0,0); ctx.restore();
+  return {px,py};
+}
+function poly(ctx,pts,col,lw,dash){ ctx.save(); if(dash)ctx.setLineDash(dash);
+  ctx.strokeStyle=col; ctx.lineWidth=lw||2; ctx.lineJoin='round'; ctx.beginPath();
+  pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke(); ctx.restore(); }
+
+/* ===================== RENDER ===================== */
+const CTRLS=[
+  {k:'mu', lab:'Drive-surface friction μ', min:0.25, max:0.95, step:0.01, dp:2},
+  {k:'soc',lab:'Battery state of charge',  min:5,    max:100,  step:1,   dp:0, u:'%'},
+  {k:'L',  lab:'Acceleration rail length', min:0.4,  max:1.1,  step:0.05,dp:2, u:'m'},
+  {k:'N',  lab:'Wheel preload',            min:35,   max:100,  step:1,   dp:0, u:'N'},
+];
+const PRESETS=[
+  {n:'Clean & dry, full charge', s:{mu:0.85,soc:100,L:0.60,N:63}},
+  {n:'Dusty backyard',           s:{mu:0.60,soc:80, L:0.60,N:63}},
+  {n:'Damp morning',             s:{mu:0.45,soc:70, L:0.60,N:63}},
+  {n:'Beach: wet + sand',        s:{mu:0.30,soc:60, L:0.60,N:63}},
+  {n:'Half-empty battery',       s:{mu:0.85,soc:45, L:0.60,N:63}},
+  {n:'★ SAME DUST, 0.9 m rail',  s:{mu:0.60,soc:80, L:0.90,N:63}},
+];
+
+function buildControls(){
+  const c=document.getElementById('ctrls'); c.innerHTML='';
+  CTRLS.forEach(cf=>{
+    const d=document.createElement('div'); d.className='ctrl';
+    d.innerHTML=`<label>${cf.lab}<b><span id="v_${cf.k}">${S[cf.k].toFixed(cf.dp)}</span>${cf.u||''}</b></label>
+      <input type="range" min="${cf.min}" max="${cf.max}" step="${cf.step}" value="${S[cf.k]}" id="s_${cf.k}">`;
+    c.appendChild(d);
+    d.querySelector('input').addEventListener('input',e=>{
+      S[cf.k]=parseFloat(e.target.value);
+      document.getElementById('v_'+cf.k).textContent=S[cf.k].toFixed(cf.dp);
+      document.querySelectorAll('.preset').forEach(p=>p.classList.remove('on'));
+      render();
+    });
+  });
+}
+function buildPresets(){
+  const c=document.getElementById('presets'); c.innerHTML='';
+  PRESETS.forEach((p,i)=>{
+    const b=document.createElement('button'); b.className='preset'+(i===0?' on':'');
+    b.textContent=p.n;
+    b.addEventListener('click',()=>{
+      Object.assign(S,p.s); buildControls();
+      document.querySelectorAll('.preset').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on'); render();
+    });
+    c.appendChild(b);
+  });
+}
+
+function render(){
+  const R = model(S);
+  const fl = flight(R.v_exit, B.angle);
+  const miss = fl.land - B.target;
+
+  // ---- verdict banner ----
+  const v=document.getElementById('verdict');
+  let cls,msg;
+  if(Math.abs(miss)<0.5){ cls='ok';  msg=`✅ LANDS ON TARGET — ${fl.land.toFixed(2)} m (${miss>=0?'+':''}${miss.toFixed(2)} m)`; }
+  else if(Math.abs(miss)<1.5){ cls='warn'; msg=`⚠️ MARGINAL — lands ${fl.land.toFixed(2)} m (${miss.toFixed(2)} m short of target)`; }
+  else { cls='bad'; msg=`⛔ FAILS — lands ${fl.land.toFixed(2)} m, ${Math.abs(miss).toFixed(2)} m SHORT into bystander space`; }
+  const canAbort = R.window_ms > 15;
+  v.className='verdict '+cls;
+  v.innerHTML=`<span class="big">${msg}</span>
+    <span style="margin-left:auto;color:var(--dim)">verify window
+      <b style="color:${canAbort?'var(--green)':'var(--crit)'}">${R.window_ms.toFixed(1)} ms</b>
+      ${canAbort?'→ abort possible ✓':'→ <b style="color:var(--crit)">cannot abort</b>'}</span>`;
+
+  // ---- tiles ----
+  const T=[
+    {c:R.locked?'g':'', lab:'Drive regime', v:R.locked?'LOCKED':'SLIPPING',
+     n:R.locked?`locks up in ${R.d_lock.toFixed(2)} m of ${S.L.toFixed(2)} m rail`
+               :`needs ${R.d_lock.toFixed(2)} m — rail is only ${S.L.toFixed(2)} m`},
+    {c:Math.abs(miss)<0.5?'g':(Math.abs(miss)<1.5?'w':''), lab:'Exit velocity',
+     v:R.v_exit.toFixed(2), u:' m/s', n:`commanded ${V_CMD.toFixed(2)} m/s · ${((R.v_exit/V_CMD-1)*100).toFixed(1)}%`},
+    {c:R.window_ms>15?'g':'', lab:'Verify window', v:R.window_ms.toFixed(1), u:' ms',
+     n:R.window_ms>15?'enough to inhibit release':'too short to abort the shot'},
+    {c:R.gload<7?'g':(R.gload<10?'w':''), lab:'Can g-load', v:R.gload.toFixed(1), u:' g',
+     n:`over ${(R.v_exit/(R.v_exit*R.v_exit/(2*S.L))*1000).toFixed(0)} ms of stroke`},
+  ];
+  document.getElementById('verdictTiles').innerHTML=T.map(t=>
+    `<div class="tile ${t.c}"><div class="lab">${t.lab}</div>
+     <div class="val">${t.v}<small>${t.u||''}</small></div><div class="note">${t.n}</div></div>`).join('');
+
+  // ---- trajectory chart ----
+  {
+    const cv=document.getElementById('cTraj'); const {ctx,w,h}=setup(cv,225);
+    const nom=flight(V_CMD,B.angle);
+    let ymax=Math.max(3.5,...nom.Y,...fl.Y);
+    const {px,py}=axes(ctx,{l:32,r:12,t:10,b:28},w,h,[0,13],[0,Math.ceil(ymax)],
+      'distance (m)','height (m)');
+    // catch height
+    poly(ctx,[[px(0),py(B.h_target)],[px(13),py(B.h_target)]],CSS('--faint'),1,[3,3]);
+    // nominal (aimed) trajectory
+    poly(ctx,nom.X.map((x,i)=>[px(x),py(nom.Y[i])]).filter((_,i)=>nom.Y[i]>=0),
+      CSS('--faint'),1.6,[5,4]);
+    // actual
+    const col = Math.abs(miss)<0.5?CSS('--green'):(Math.abs(miss)<1.5?CSS('--warn'):CSS('--crit'));
+    poly(ctx,fl.X.map((x,i)=>[px(x),py(fl.Y[i])]).filter((_,i)=>fl.Y[i]>=0),col,2.8);
+    // target marker
+    ctx.fillStyle=CSS('--cyan'); ctx.beginPath();
+    ctx.arc(px(B.target),py(B.h_target),5,0,7); ctx.fill();
+    ctx.strokeStyle=CSS('--bg'); ctx.lineWidth=2; ctx.stroke();
+    // landing marker
+    if(!isNaN(fl.land)){
+      ctx.fillStyle=col; ctx.beginPath(); ctx.arc(px(fl.land),py(B.h_target),5,0,7); ctx.fill();
+      ctx.strokeStyle=CSS('--bg'); ctx.stroke();
+      if(Math.abs(miss)>0.3){
+        ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.setLineDash([2,2]); ctx.beginPath();
+        ctx.moveTo(px(fl.land),py(B.h_target)); ctx.lineTo(px(B.target),py(B.h_target)); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle=col; ctx.font='bold 11px '+CSS('--mono'); ctx.textAlign='center';
+        ctx.fillText(`${miss.toFixed(1)} m`, px((fl.land+B.target)/2), py(B.h_target)-9);
+      }
+    }
+    document.getElementById('trajCap').textContent =
+      `dashed = where it was aimed · solid = where it goes · μ=${S.mu.toFixed(2)}, SoC=${S.soc}%`;
+  }
+
+  // ---- cliff chart ----
+  {
+    const cv=document.getElementById('cCliff'); const {ctx,w,h}=setup(cv,225);
+    const {px,py}=axes(ctx,{l:34,r:12,t:10,b:28},w,h,[0.25,0.95],[4,11],
+      'drive-surface friction μ','exit velocity (m/s)');
+    const pts=[];
+    for(let mu=0.25; mu<=0.951; mu+=0.005){
+      const r=model({...S,mu}); pts.push([px(mu),py(Math.max(4,r.v_exit))]);
+    }
+    // shade the sub-critical region
+    let muCrit=null;
+    for(let mu=0.25; mu<=0.951; mu+=0.005){ if(model({...S,mu}).locked){ muCrit=mu; break; } }
+    if(muCrit){
+      ctx.fillStyle='rgba(224,75,63,.13)';
+      ctx.fillRect(px(0.25),10,px(muCrit)-px(0.25),h-38);
+      ctx.strokeStyle=CSS('--crit'); ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+      ctx.beginPath(); ctx.moveTo(px(muCrit),10); ctx.lineTo(px(muCrit),h-28); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle=CSS('--crit'); ctx.font='bold 10px '+CSS('--mono'); ctx.textAlign='left';
+      ctx.fillText(`μ_crit ${muCrit.toFixed(2)}`, px(muCrit)+4, 20);
+    }
+    poly(ctx,pts,CSS('--amber'),2.6);
+    const r=model(S);
+    ctx.fillStyle=Math.abs(miss)<0.5?CSS('--green'):CSS('--crit');
+    ctx.beginPath(); ctx.arc(px(S.mu),py(Math.max(4,r.v_exit)),6,0,7); ctx.fill();
+    ctx.strokeStyle=CSS('--bg'); ctx.lineWidth=2; ctx.stroke();
+  }
+  drawPareto();
+}
+
+/* ---- interlock table ---- */
+const INTERLOCK=[
+ ['CAN PRESENT','optical / limit','contaminated → stuck TRUE','d','dry-fire, +16% brake energy','require TRUE→FALSE→TRUE each cycle'],
+ ['SHUTTLE HOME','limit switch','shorted / stuck closed','d','fires into a jam','AND with linear encoder position'],
+ ['FLYWHEEL READY','encoder','frozen at/above target','d','weak throw','“expect motion” + motor-current cross-check'],
+ ['FLYWHEEL READY','encoder','half-rate / lost channel','d','⛔ OVERSPEED RUNAWAY','independent overspeed channel + hard RPM ceiling'],
+ ['TARGET VERIFIED','UWB','stale packet accepted','d','aims where they <i>were</i>','age &lt; 300 ms + sequence + 2 consistent fixes'],
+ ['CORRIDOR CLEAR','camera / ToF','frozen frame, obscured','d','launch into occupied corridor','default NOT clear + frame heartbeat'],
+ ['NO SYSTEM FAULT','firmware','latch cleared by reboot','d','fault forgotten','latch in hardware, operator-clear only'],
+ ['E-STOP CLOSED','NC contact','contactor welded downstream','d','⛔ E-stop is decorative','mirror contacts (IEC 60947-4-1)'],
+ ['BATTERY OK','BMS / comms','stale value reads “OK”','d','undetected battery fault','staleness timeout → fault'],
+ ['MOTOR TEMP OK','NTC thermistor','open circuit reads “cold”','d','thermal protection lost','range-check: rail values = fault'],
+];
+document.getElementById('interlockTbl').innerHTML =
+ '<tr><th>Interlock condition</th><th>Sensor</th><th>Realistic failure</th><th>Direction</th><th>Effect</th><th>Required diagnostic</th></tr>'+
+ INTERLOCK.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td>
+   <td><span class="chip ${r[3]}">dangerous</span></td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('');
+
+/* ---- DFMEA pareto ---- */
+const FMEA=[
+ ['Drive-surface μ collapse',441],['Contactor welds closed',240],['Motor Kv undersized',224],
+ ['Corridor sensor blind',216],['Encoder → overspeed',180],['UWB stale packet',180],
+ ['Motor NTC open = “cold”',140],['CAN loss holds command',128],['Can-present stuck TRUE',120],
+ ['Tyre overheats',90],['Shuttle fatigue',80],
+];
+function drawPareto(){
+  const cv=document.getElementById('cPareto'); const {ctx,w,h}=setup(cv,300);
+  const M={l:170,r:52,t:8,b:26}, max=460;
+  const px=x=>M.l+x/max*(w-M.l-M.r);
+  ctx.strokeStyle=CSS('--gridln'); ctx.lineWidth=1;
+  ctx.font='10px '+CSS('--mono'); ctx.fillStyle=CSS('--dim');
+  for(let g=0;g<=400;g+=100){ ctx.beginPath(); ctx.moveTo(px(g),M.t); ctx.lineTo(px(g),h-M.b); ctx.stroke();
+    ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(g,px(g),h-M.b+5); }
+  const bh=(h-M.t-M.b)/FMEA.length-4;
+  FMEA.forEach((f,i)=>{
+    const y=M.t+i*((h-M.t-M.b)/FMEA.length)+2;
+    const col = f[1]>=200?CSS('--crit') : f[1]>=100?CSS('--amber') : CSS('--faint');
+    ctx.fillStyle=col;
+    const x1=px(f[1]); ctx.beginPath();
+    const r=Math.min(4,bh/2); ctx.moveTo(M.l,y); ctx.lineTo(x1-r,y);
+    ctx.quadraticCurveTo(x1,y,x1,y+r); ctx.lineTo(x1,y+bh-r);
+    ctx.quadraticCurveTo(x1,y+bh,x1-r,y+bh); ctx.lineTo(M.l,y+bh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=CSS('--dim'); ctx.font='11px '+CSS('--mono');
+    ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.fillText(f[0],M.l-8,y+bh/2);
+    ctx.fillStyle=col; ctx.textAlign='left'; ctx.font='bold 11px '+CSS('--mono');
+    ctx.fillText(f[1],x1+6,y+bh/2);
+  });
+  ctx.fillStyle=CSS('--faint'); ctx.textAlign='center'; ctx.font='10px '+CSS('--mono');
+  ctx.fillText('Risk Priority Number  (S × O × D)',(M.l+w-M.r)/2,h-9);
+}
+
+buildControls(); buildPresets(); render();
+let rt=null; window.addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(render,120);});
+</script>
