@@ -25,6 +25,7 @@ User Distance → Required Trajectory → Can Launch Velocity → Shuttle Veloci
 |---|---|
 | **Play with the live model** (sliders, charts, updates on-device) | **`docs/index.html`** — open directly, or via GitHub Pages once enabled: `https://<user>.github.io/Beer-Launcher/` |
 | **⚠️ See how it breaks** — live fault simulator, fault tree, FMEA | **`docs/faults.html`** — the Fault Review Console |
+| **🧾 Buy the parts** — BOM with links, cost roll-up, purchase checklist | **`docs/bom.html`** — the Bill of Materials |
 | **Run the real model in MATLAB** on the iPad | `matlab/` in **MATLAB Online** / **MATLAB Mobile** — see [`matlab/README.md`](matlab/README.md) |
 | **Read the engineering** with plots | the [`engineering/`](engineering/) docs (render right here on GitHub) |
 
@@ -43,6 +44,7 @@ Beer-Launcher/
 ├── docs/
 │   ├── index.html          ← the live iPad console (self-contained)
 │   ├── faults.html         ← ⚠️ Fault Review Console (live fault simulator)
+│   ├── bom.html            ← 🧾 Bill of Materials (links, costs, checklist)
 │   ├── results.json        ← machine-readable results (single source of truth)
 │   ├── fault_results.json  ← fault-analysis results
 │   └── figures/            ← 16 publication figures (PNG, from the Python engines)
@@ -62,7 +64,8 @@ Beer-Launcher/
     ├── 06_simulink_architecture.md
     ├── 07_electrical_fault_analysis.md   ← ⚠️ interlock integrity, sensor fail-modes, EMI
     ├── 08_fault_findings.md              ← ⚠️ what breaks + the 3 changes that fix it
-    └── 09_dfmea_and_fault_tree.md        ← ⚠️ DFMEA/RPN + fault trees + test matrix
+    ├── 09_dfmea_and_fault_tree.md        ← ⚠️ DFMEA/RPN + fault trees + test matrix
+    └── 10_bill_of_materials.md           ← 🧾 BOM, sourcing links, the Kv/belt trap
 ```
 
 ---

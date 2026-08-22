@@ -1,0 +1,436 @@
+<title>Cooler Canner — Bill of Materials</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<style>
+  /* ============================================================
+     COOLER CANNER — BILL OF MATERIALS
+     Same glass-cockpit world as the V1 and Fault consoles.
+     Self-contained: no external fonts, scripts, or images.
+     ============================================================ */
+  :root{
+    --bg:#080e15; --panel:#0e1a26; --panel2:#12212f; --raise:#16283a;
+    --edge:#243a4e; --edge2:#2f4a62;
+    --ink:#eaf1f7; --dim:#a4b7c6; --faint:#66798b;
+    --amber:#f2a63b; --cyan:#39c0cc; --green:#54ba74;
+    --coral:#ec6a5e; --crit:#e04b3f; --warn:#f2c14e; --violet:#a99bf0;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:
+    radial-gradient(1200px 600px at 70% -10%, #10202e 0%, transparent 60%),
+    radial-gradient(900px 500px at 0% 100%, #0d1a24 0%, transparent 55%),
+    var(--bg);
+    color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+  body{padding:0 0 70px;overflow-x:hidden}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline}
+  h1,h2,h3{margin:0;text-wrap:balance;font-weight:650;letter-spacing:.2px}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:var(--mono);text-transform:uppercase;letter-spacing:.22em;
+    font-size:11px;color:var(--faint)}
+
+  header{border-bottom:1px solid var(--edge);
+    background:linear-gradient(180deg,rgba(20,38,54,.55),rgba(8,14,21,.2));
+    padding:22px 0 20px;margin-bottom:22px}
+  .hdr{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .badge{width:52px;height:52px;border-radius:11px;flex:0 0 auto;
+    background:conic-gradient(from 210deg,#f2a63b,#54ba74,#39c0cc,#f2a63b);
+    display:grid;place-items:center;box-shadow:var(--shadow);position:relative}
+  .badge::after{content:"";position:absolute;inset:3px;border-radius:8px;background:var(--panel)}
+  .badge span{position:relative;z-index:1;font-size:23px}
+  .htxt h1{font-size:clamp(20px,3.4vw,29px)}
+  .htxt .sub{color:var(--dim);font-size:13.5px;margin-top:3px}
+  .navlinks{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+  .navlinks a{border:1px solid var(--edge2);background:var(--panel);border-radius:10px;
+    padding:8px 13px;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .navlinks a:hover{color:var(--ink);border-color:var(--cyan);text-decoration:none}
+
+  section{margin:30px 0}
+  .sechead{display:flex;align-items:baseline;gap:12px;margin-bottom:13px}
+  .sechead h2{font-size:18px}
+  .sechead .idx{font-family:var(--mono);color:var(--amber);font-size:13px}
+  .lead{color:var(--dim);font-size:14.5px;line-height:1.65;max-width:74ch}
+  .lead b{color:var(--ink)}
+
+  .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--edge);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+
+  /* stage cards */
+  .stages{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.stages{grid-template-columns:1fr}}
+  .stage{background:linear-gradient(180deg,var(--raise),var(--panel));border:1px solid var(--edge);
+    border-radius:12px;padding:15px 16px;position:relative;overflow:hidden}
+  .stage::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green)}
+  .stage.two::before{background:var(--cyan)}
+  .stage .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--faint)}
+  .stage h3{font-size:15.5px;margin:6px 0 8px}
+  .stage p{margin:0;color:var(--dim);font-size:13px;line-height:1.6}
+  .stage .cost{font-family:var(--mono);font-size:21px;font-weight:650;color:var(--amber);margin-top:10px}
+
+  /* controls */
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .seg{display:inline-flex;border:1px solid var(--edge2);border-radius:10px;overflow:hidden}
+  .seg button{font-family:var(--mono);font-size:12px;padding:8px 14px;border:0;cursor:pointer;
+    background:var(--panel);color:var(--dim)}
+  .seg button.on{background:var(--amber);color:#10202e;font-weight:700}
+  .btn{font-family:var(--mono);font-size:12px;padding:8px 13px;border-radius:10px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--edge2);color:var(--dim)}
+  .btn:hover{color:var(--ink);border-color:var(--cyan)}
+  .runtot{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--dim);
+    border:1px solid var(--edge);border-radius:999px;padding:8px 15px;background:var(--panel)}
+  .runtot b{color:var(--amber);font-size:15px}
+
+  /* BOM table */
+  .tblwrap{overflow-x:auto;border-radius:12px;border:1px solid var(--edge)}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+  th,td{border-bottom:1px solid var(--edge);padding:11px 12px;text-align:left;vertical-align:top}
+  th{font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em;font-size:10px;
+    color:var(--faint);font-weight:600;background:var(--panel2)}
+  tr:last-child td{border-bottom:0}
+  tr.got td{opacity:.42}
+  tr.got .item{text-decoration:line-through}
+  td.chk{width:36px;text-align:center}
+  input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);cursor:pointer}
+  .item{font-weight:600;color:var(--ink);display:block;margin-bottom:3px}
+  .req{color:var(--dim);font-size:12px;line-height:1.5}
+  .req b{color:var(--amber)}
+  .req .crit{color:var(--crit);font-weight:600}
+  td.n{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .srcs{display:flex;flex-direction:column;gap:3px}
+  .srcs a{font-family:var(--mono);font-size:11.5px}
+  .grp td{background:var(--panel2);font-family:var(--mono);font-size:11px;
+    text-transform:uppercase;letter-spacing:.1em;color:var(--amber);font-weight:700}
+
+  /* callout */
+  .callout{border:1px solid var(--crit);background:rgba(224,75,63,.08);border-radius:12px;
+    padding:16px 18px;margin-top:16px}
+  .callout h3{font-size:15px;color:var(--crit);margin-bottom:8px}
+  .callout p{margin:0 0 10px;color:var(--dim);font-size:13.5px;line-height:1.6}
+  table.mini{min-width:0;width:auto;font-size:12.5px}
+  table.mini td,table.mini th{padding:6px 14px 6px 0;border-bottom:1px solid var(--edge)}
+  .ok{color:var(--green);font-weight:600}
+  .bad{color:var(--crit);font-weight:600}
+
+  .note{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:15px 16px}
+  .note h3{font-size:14.5px;margin-bottom:7px}
+  .note p{margin:0;color:var(--dim);font-size:13.5px;line-height:1.6}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}}
+
+  .foot{margin-top:42px;padding-top:18px;border-top:1px solid var(--edge);color:var(--faint);
+    font-size:12.5px;line-height:1.75}
+</style>
+
+<header>
+  <div class="wrap hdr">
+    <div class="badge"><span>🧾</span></div>
+    <div class="htxt">
+      <div class="eyebrow">Cooler Canner · Procurement</div>
+      <h1>Bill of Materials</h1>
+      <div class="sub">Parts for the <b>recommended</b> 0.9 m-rail design — bought in two stages, cheapest question first.</div>
+    </div>
+  </div>
+  <div class="wrap navlinks">
+    <a href="index.html">← Launch Dynamics Console</a>
+    <a href="faults.html">⚠️ Fault Review Console</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <div class="sechead"><span class="idx">01</span><h2>Buy in two stages</h2></div>
+    <p class="lead">Do <b>not</b> buy the whole machine yet. The entire design pivots on one
+      unmeasured number — the real friction coefficient <b>μ</b> of the flywheel-to-shuttle
+      interface. The model says critical μ = 0.68 with only <b>20 % margin</b>, and that a damp
+      surface throws the can <b>3.4 m short</b>. If that curve is wrong, the architecture changes.
+      Everything in Stage 1 carries into Stage 2 — nothing is throwaway.</p>
+    <div class="stages" style="margin-top:14px">
+      <div class="stage">
+        <div class="k">Stage 1 · build this first</div>
+        <h3>μ / Traction test rig</h3>
+        <p>Answers: is the traction cliff real? What is μ clean / dusty / damp / sandy? Does the
+          can survive 6 g? One curve validates or kills the architecture.</p>
+        <div class="cost" id="s1cost">—</div>
+      </div>
+      <div class="stage two">
+        <div class="k">Stage 2 · only after μ is measured</div>
+        <h3>Full V1 prototype</h3>
+        <p>Adds targeting, the hardware safety chain, aiming axes, and the autonomous
+          load–launch–brake–return cycle.</p>
+        <div class="cost" id="s2cost">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">02</span><h2>Parts list</h2></div>
+    <p class="lead">Each line states the <b>engineering requirement</b> it satisfies, so you can
+      substitute freely without breaking the model. Tick items as you order them — the list
+      remembers on this device.</p>
+    <div class="bar">
+      <div class="seg" id="stageSeg">
+        <button data-v="all" class="on">ALL</button>
+        <button data-v="1">STAGE 1</button>
+        <button data-v="2">STAGE 2</button>
+      </div>
+      <button class="btn" id="clearChk">↺ Clear ticks</button>
+      <div class="runtot">Remaining: <b id="runTot">—</b></div>
+    </div>
+    <div class="tblwrap"><table id="bom"></table></div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">03</span><h2>The Kv / belt-ratio trap</h2></div>
+    <div class="callout">
+      <h3>⚠️ The commonly-sold 4.9:1 pulley kit fails this design</h3>
+      <p>Fault #4 says size motor Kv at the <b>minimum</b> pack voltage, not nominal. That rule
+        decides your belt ratio — and the convenient off-the-shelf kit gets it wrong. Flywheel RPM
+        available at 30 V (empty pack) with a 190 Kv motor:</p>
+      <table class="mini">
+        <tr><th>Belt ratio</th><th>Flywheel RPM @ 30 V</th><th>Verdict</th></tr>
+        <tr><td class="mono">3.5 : 1</td><td class="mono">1629</td><td class="ok">OK — 33 % headroom</td></tr>
+        <tr><td class="mono">4.0 : 1</td><td class="mono">1425</td><td class="ok">✅ SPECIFY THIS — 16 % headroom</td></tr>
+        <tr><td class="mono">4.9 : 1 <span style="color:var(--faint)">(stock kit)</span></td><td class="mono">1163</td><td class="bad">⛔ below the 1226 needed</td></tr>
+        <tr><td class="mono">5.0 : 1</td><td class="mono">1140</td><td class="bad">⛔ fails</td></tr>
+      </table>
+      <p style="margin-top:10px">Buy pulleys as <b>60T : 15T</b> separately rather than a
+        pre-matched 4.9:1 set. Otherwise the launcher throws short on a half-empty battery and
+        every other reading looks healthy.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">04</span><h2>Deliberately not on this list</h2></div>
+    <div class="grid2">
+      <div class="note">
+        <h3>⚙️ The geared flywheel</h3>
+        <p>A small drive roller on the flywheel shaft cuts flywheel mass from <b>7.9 kg to under
+          1 kg</b> — the right long-term answer. But it raises rim speed and re-opens the
+          containment analysis, so measure μ on the simple version first.</p>
+      </div>
+      <div class="note">
+        <h3>📷 Vision corridor monitoring</h3>
+        <p>Required by the Sec. 25 interlock, but its <b>fail-blind</b> mode (a dead camera reads
+          “clear”) needs designing before any hardware is bought. Stage 3.</p>
+      </div>
+      <div class="note">
+        <h3>🔌 A bigger motor</h3>
+        <p>The report's 500–750 W band is peak/thermal headroom, not demand. The 6374 already
+          exceeds every computed load — <b>46 W average</b>, 63 W cold spin-up.</p>
+      </div>
+      <div class="note">
+        <h3>🛑 Buy the E-stop first</h3>
+        <p>Before the motor ever spins. The flywheel stores ~322 J at 1226 RPM — benign for
+          containment, but a <b>7.9 kg steel rotor is still a rotor</b>. Shroud and overspeed
+          cutoff before first spin-up.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot wrap" style="padding:0">
+    <b style="color:var(--dim)">Cooler Canner — Bill of Materials.</b> Requirements derived from the
+    verified model in <span class="mono">/matlab</span> and <span class="mono">/python</span>;
+    full write-up in <span class="mono">engineering/10_bill_of_materials.md</span>.<br>
+    <span style="color:var(--faint)">Links point to real, currently-listed products, but stock and
+    price move — confirm against the vendor datasheet before ordering. Prices are approximate
+    ranges. The requirement column is the durable part; the link is convenience.</span>
+  </div>
+</div>
+
+<script>
+/* ===================== BOM DATA ===================== */
+// [stage, group, item, requirement(html), qty, lowUSD, highUSD, [[label,url],...]]
+const BOM = [
+ [1,'Mechanical','MGN15H linear rail, 1000 mm + 2 carriages',
+  '≥ 0.9 m stroke + 0.15 m brake; ≥ 42 N side load; low friction (μ_rail ≈ 0.05)',1,60,80,
+  [['RatRig','https://ratrig.com/products/linear-rail-mgn15-1000mm-2-x-mgn15c-carriage'],
+   ['Amazon','https://www.amazon.com/Guides-Linear-MGN15C-L100-1000mm-Carriage/dp/B0BGXGNFZM']]],
+
+ [1,'Mechanical','Flywheel discs — Ø200 × 8 mm mild steel, laser cut',
+  'I_total = <b>0.039 kg·m²</b>. Two discs stacked = 3.95 kg per flywheel (laser maxes near 12.7 mm steel, so stack rather than one 16 mm disc)',4,110,150,
+  [['SendCutSend','https://sendcutsend.com/materials/laser-cut-steel/'],
+   ['OSH Cut','https://www.oshcut.com/'],['Fabworks','https://www.fabworks.com/']]],
+
+ [1,'Mechanical','Polyurethane drive roller / tyre',
+  'μ ≥ 0.8 dry; 12.8 m/s rim speed; 42 N preload. <span class="crit">This is the part the entire fault study is about.</span>',2,60,120,
+  [['McMaster friction wheels','https://www.mcmaster.com/friction-wheels'],
+   ['McMaster drive rollers','https://www.mcmaster.com/products/drive-rollers/'],
+   ['Meridian ML6','https://www.meridianlab.com/products/ml6-stock-sizesdrive-rollers/']]],
+
+ [1,'Mechanical','Flywheel shaft + pillow-block bearings',
+  '12–15 mm shaft, 1226 RPM, radial load from 42 N preload',2,35,60,
+  [['McMaster','https://www.mcmaster.com/']]],
+
+ [1,'Mechanical','HTD5M belt + pulleys, 15 mm — 60T : 15T (4:1)',
+  '<span class="crit">Must be 4:1, not the common 4.9:1 kit</span> — see section 03',1,40,70,
+  [['Maedler','https://maedlernorthamerica.com/product-category/timing-belts-and-pulleys/pulleys-profile-htd/pulleys-htd-5m-belt-width-15-mm/'],
+   ['RobotDigg','https://www.robotdigg.com/product/1159/HTD5M-pulley-for-15mm-wide-HTD5M-belt'],
+   ['CMT','https://cmtco.com/index.php/product-catalogs/synchronous-timing-pulleys-bushing/5m-htd-synchronous-sprockets2']]],
+
+ [1,'Mechanical','Aluminium extrusion frame (2020/2040) + brackets',
+  'Rigid enough that the 57 N drive reaction does not deflect the rail',1,90,130,
+  [['Motedis','https://www.motedis-usa.com/']]],
+
+ [1,'Mechanical','Preload springs + adjuster',
+  '<b>42 N per wheel</b> at 0.9 m rail (63 N at 0.6 m) — must be measurable and repeatable',2,20,35,
+  [['McMaster','https://www.mcmaster.com/']]],
+
+ [1,'Mechanical','Shuttle stock (Al plate/extrusion + printed cradle)',
+  'Target ≤ 0.6 kg, ideally <b>0.3 kg</b> — every gram is thrown away as brake heat',1,40,70,[]],
+
+ [1,'Drive & power','BLDC motor 6374, 190 Kv, sensored',
+  '≥ 1226 RPM at flywheel <b>at 30 V</b> with 4:1. Sensored required for FOC startup torque. 500 W class is ample (46 W avg)',1,110,150,
+  [['Flipsky 6374 190 Kv','https://www.amazon.com/Flipsky-Electric-Skateboard-Dustproof-Brushless/dp/B086YN7SSB'],
+   ['DIY Electric Skateboard','https://diyelectricskateboard.com/products/electric-skateboard-motor-6374-190kv']]],
+
+ [1,'Drive & power','VESC 6-based FOC controller',
+  'FOC, CAN bus, current limit, temp sensing — and a <b>configurable comms timeout</b>, which is what closes fault #8 (CAN loss → “hold last command”)',1,150,260,
+  [['Flipsky FSESC 6.7 Pro','https://www.amazon.com/Flipsky-brushless-Surfboard-Electronic-Controller/dp/B0876YMD7R'],
+   ['Trampa VESC 6 MkVI','https://trampaboards.com/vesc-6-mkvi--12s-c-1630.html'],
+   ['VESC Labs','https://www.vesclabs.com/product/vesc-duet-xs60/']]],
+
+ [1,'Drive & power','36 V 10S Li-ion pack + BMS + charger',
+  '137 J/launch. <b>180 Wh already gives ~4,700 launches</b> — 360 Wh is optional margin. Peak draw only 1.3–4 A',1,130,190,
+  [['BtrPower 36 V 10 Ah','https://www.btrpower.com/products/ebike-battery-36v-10ah-li-ion-battery-pack-with-3a-charger-and-bms18650cell'],
+   ['American Electric','https://www.american-electric.co/products/36v-lithium-ion-battery-pack-1']]],
+
+ [1,'Instrumentation','AS5311 magnetic linear encoder + 2 mm-pole tape (1 m)',
+  'Measures shuttle velocity → <b>this is the sensor that enables the velocity-verify / abort feature</b>. ~2 µm incremental',1,60,90,
+  [['Mouser AS5311','https://www.mouser.com/new/ams-osram/ams-as5311-magnetic-encoder/'],
+   ['ams OSRAM','https://ams-osram.com/products/sensor-solutions/position-sensors/ams-as5311-linear-sensor']]],
+
+ [1,'Instrumentation','Load cell (0–50 kg) + HX711',
+  'Measure the actual wheel preload N — <b>μ is meaningless without a known N</b>',2,20,30,[]],
+
+ [1,'Instrumentation','ESP32-S3-DevKitC-1',
+  'Bench data logging; becomes the supervisory controller in Stage 2',1,15,22,
+  [['DigiKey','https://www.digikey.com/en/products/detail/espressif-systems/ESP32-S3-DEVKITC-1-N8/15199021'],
+   ['Mouser','https://www.mouser.com/en/ProductDetail/Espressif-Systems/ESP32-S3-DevKitC-1-N8R8?qs=7D1LtPJG0i2PiuUUKucutQ%3D%3D']]],
+
+ [1,'Instrumentation','E-stop, NC mushroom, twist-release',
+  '<span class="crit">Buy this first, before the motor spins.</span> Non-negotiable even on a bench rig',1,15,30,[]],
+
+ [1,'Instrumentation','Inline fuse + holder, 15 A DC-rated',
+  'Peak 4 A + margin; protects the wiring, not the controller',1,10,15,[]],
+
+ [2,'Targeting','Qorvo DWM3000EVB UWB modules',
+  '≥ 3 anchors + 1 tag for 2-D position. ~10 cm claimed — <b>validate with the motor running</b> (inverter noise floor)',4,120,200,
+  [['DigiKey','https://www.digikey.com/en/products/detail/qorvo/DWM3000EVB/24367408'],
+   ['Qorvo store','https://store.qorvo.com/products/detail/dwm3000evb-qorvo/686020/'],
+   ['Mouser','https://www.mouser.com/en/new/qorvo/qorvo-dws3000evb-arduino-shield/']]],
+
+ [2,'Targeting','IMU (BNO085 or MPU-6050)',
+  'Launcher tilt / orientation, shock events',1,15,40,[]],
+
+ [2,'Safety chain','DC contactor with auxiliary / mirror contacts',
+  'Closes fault #3 (welded contactor silently disables the E-stop). Aux must be <b>mechanically linked</b> so the safety relay detects a weld. <i>You are buying the mirror contact, not the current rating</i>',1,150,260,
+  [['Gigavac GV200 (Mouser)','https://www.mouser.com/en/new/sensata/gigavac-gv200-dc-contactors'],
+   ['DC Components','https://dc-components.com/product/gigavac-gv200fab-1/'],
+   ['EVTV','https://store.evtv.me/products/gv200']]],
+
+ [2,'Safety chain','Dual-channel safety relay',
+  'Monitors E-stop + contactor mirror contact; ISO 13849 Cat 3. Pilz is the reference; IDEC / Preventa / Automation Direct acceptable for a prototype',1,120,450,
+  [['Pilz PNOZ X','https://www.pilz.com/en-US/products/relay-modules/safety-relays-protection-relays'],
+   ['RS PNOZ X2.8P','https://int.rsdelivers.com/product/pilz/777301/pilz-pnoz-x-pnoz-x28p-emergency-stop-safety-relay/dc-dual-channel-3-safety-contacts/9186686']]],
+
+ [2,'Safety chain','Precharge resistor 47–100 Ω 5 W + relay',
+  'τ = RC ≈ 50–100 ms; wait 3–5 τ; <b>measure the bus and require ≥ 95 % before closing the main contactor</b>',1,8,15,[]],
+
+ [2,'Safety chain','DC/DC converters 36 V → 12 V and → 5 V',
+  '<span class="crit">Separate rails.</span> The safety chain must not share a converter with the logic (common-cause failure), and isolates the supervisor from motor transients',2,20,35,[]],
+
+ [2,'Actuation','Release solenoid, fast-acting',
+  '<b>&lt; 20 ms actuation</b> — must fit inside the 21–41 ms verify window at 0.9 m rail. This is the abort-capable release',1,30,60,[]],
+
+ [2,'Actuation','Shuttle return + brake (belt / spring / eddy)',
+  'Dissipate <b>31.6 J per cycle</b>; 36 g at 0.15 m stroke. <b>Size for the dry-fire case (+16 % energy)</b>, not nominal',1,80,150,[]],
+
+ [2,'Actuation','Azimuth + elevation drive (NEMA23 + gearbox)',
+  'Restricted safe envelope only for V1 — not 360°',2,100,140,[]],
+
+ [2,'Actuation','Cooler, magazine + escapement hardware',
+  'Positive single-can escapement; no double-feed (fault #12)',1,100,200,[]],
+];
+
+/* ===================== RENDER ===================== */
+const KEY='cc_bom_checked_v1';
+let checked = loadChecked();
+let filter = 'all';
+
+function loadChecked(){
+  try { return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); }
+  catch(e){ return new Set(); }
+}
+function saveChecked(){
+  try { localStorage.setItem(KEY, JSON.stringify([...checked])); } catch(e){}
+}
+const money = n => '$' + Math.round(n).toLocaleString();
+
+function stageCost(stage){
+  let lo=0, hi=0;
+  BOM.filter(r=>r[0]===stage).forEach(r=>{ lo+=r[5]; hi+=r[6]; });
+  return [lo,hi];
+}
+function render(){
+  const rows = BOM.filter(r => filter==='all' || r[0]===+filter);
+  let html = `<tr><th></th><th>Item &amp; requirement</th><th style="text-align:right">Qty</th>
+              <th style="text-align:right">Est. cost</th><th>Where to buy</th></tr>`;
+  let lastGrp = null;
+  rows.forEach((r,i) => {
+    const [stage,grp,item,req,qty,lo,hi,srcs] = r;
+    const id = stage + '|' + item;
+    const grpKey = 'Stage ' + stage + ' — ' + grp;
+    if (grpKey !== lastGrp){
+      html += `<tr class="grp"><td colspan="5">${grpKey}</td></tr>`;
+      lastGrp = grpKey;
+    }
+    const on = checked.has(id);
+    const cost = (lo===hi) ? money(lo) : money(lo)+'–'+money(hi);
+    const links = srcs.length
+      ? `<div class="srcs">${srcs.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]} ↗</a>`).join('')}</div>`
+      : `<span style="color:var(--faint);font-family:var(--mono);font-size:11.5px">local / general supplier</span>`;
+    html += `<tr class="${on?'got':''}" data-id="${id.replace(/"/g,'&quot;')}">
+      <td class="chk"><input type="checkbox" ${on?'checked':''}></td>
+      <td><span class="item">${item}</span><span class="req">${req}</span></td>
+      <td class="n">${qty}</td>
+      <td class="n">${cost}</td>
+      <td>${links}</td></tr>`;
+  });
+  document.getElementById('bom').innerHTML = html;
+
+  document.querySelectorAll('#bom tr[data-id] input').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      const id = e.target.closest('tr').dataset.id;
+      if (e.target.checked) checked.add(id); else checked.delete(id);
+      saveChecked(); render();
+    });
+  });
+  updateTotals();
+}
+function updateTotals(){
+  const [s1lo,s1hi] = stageCost(1), [s2lo,s2hi] = stageCost(2);
+  document.getElementById('s1cost').textContent = money(s1lo)+' – '+money(s1hi);
+  document.getElementById('s2cost').textContent = '+ '+money(s2lo)+' – '+money(s2hi);
+  // remaining = unticked items within the current filter
+  let lo=0, hi=0;
+  BOM.filter(r=>filter==='all'||r[0]===+filter).forEach(r=>{
+    if(!checked.has(r[0]+'|'+r[2])){ lo+=r[5]; hi+=r[6]; }
+  });
+  document.getElementById('runTot').textContent = money(lo)+' – '+money(hi);
+}
+document.querySelectorAll('#stageSeg button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#stageSeg button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); filter = b.dataset.v; render();
+  });
+});
+document.getElementById('clearChk').addEventListener('click',()=>{
+  checked = new Set(); saveChecked(); render();
+});
+render();
+</script>
