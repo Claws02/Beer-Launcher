@@ -131,7 +131,7 @@
     <div class="htxt">
       <div class="eyebrow">Cooler Canner · Procurement</div>
       <h1>Bill of Materials</h1>
-      <div class="sub">Parts for the <b>recommended</b> 0.9 m-rail design — bought in two stages, cheapest question first.</div>
+      <div class="sub">A <b>$50 printed test rig</b> that answers the question deciding the whole architecture.</div>
     </div>
   </div>
   <div class="wrap navlinks">
@@ -143,26 +143,44 @@
 <div class="wrap">
 
   <section>
-    <div class="sechead"><span class="idx">01</span><h2>Buy in two stages</h2></div>
-    <p class="lead">Do <b>not</b> buy the whole machine yet. The entire design pivots on one
-      unmeasured number — the real friction coefficient <b>μ</b> of the flywheel-to-shuttle
-      interface. The model says critical μ = 0.68 with only <b>20 % margin</b>, and that a damp
-      surface throws the can <b>3.4 m short</b>. If that curve is wrong, the architecture changes.
-      Everything in Stage 1 carries into Stage 2 — nothing is throwaway.</p>
-    <div class="stages" style="margin-top:14px">
-      <div class="stage">
-        <div class="k">Stage 1 · build this first</div>
-        <h3>μ / Traction test rig</h3>
-        <p>Answers: is the traction cliff real? What is μ clean / dusty / damp / sandy? Does the
-          can survive 6 g? One curve validates or kills the architecture.</p>
-        <div class="cost" id="s1cost">—</div>
+    <div class="sechead"><span class="idx">01</span><h2>$50 cannot build the launcher — so build the answer instead</h2></div>
+    <p class="lead">A sealed can needs 10.3 m/s, which needs 116 J per shot, which needs a 500 W motor,
+      a FOC controller, a 36 V pack and a 1 m linear rail. Those four are ~$500 on their own. That is
+      physics, not shopping. <b>But $50 buys something better than a bad launcher:</b> a printed rig
+      that reproduces the traction cliff <i>exactly</i> and tells you whether the dominant fault in
+      this design is real.</p>
+
+    <div class="callout" style="border-color:var(--green);background:rgba(84,186,116,.07);margin-top:16px">
+      <h3 style="color:var(--green)">Why the scaled rig is not a compromise</h3>
+      <p>The cliff is governed by design droop, and <span class="mono">droop = 1/(ratio+1)</span> where
+        <span class="mono">ratio = M_eff / m_move</span>. Droop depends <b>only on the mass ratio</b> —
+        not on mass, speed or size. Match the ratio and you reproduce droop, the slip efficiency, the
+        lock-up fraction and <b>the entire shape of the cliff</b> at 1/20th the energy.</p>
+      <table class="mini">
+        <tr><th></th><th>Full machine</th><th>Printed $50 rig</th></tr>
+        <tr><td>Effective flywheel mass</td><td class="mono">3.902 kg</td><td class="mono">0.195 kg</td></tr>
+        <tr><td>Moving mass</td><td class="mono">0.970 kg</td><td class="mono">0.048 kg</td></tr>
+        <tr><td><b>Mass ratio</b></td><td class="mono ok">4.02</td><td class="mono ok">4.02</td></tr>
+        <tr><td><b>Design droop</b></td><td class="mono ok">19.9 %</td><td class="mono ok">19.9 %</td></tr>
+        <tr><td><b>Slip efficiency η</b></td><td class="mono ok">0.445</td><td class="mono ok">0.445</td></tr>
+        <tr><td>Energy per shot</td><td class="mono">116 J</td><td class="mono">0.5 – 2.0 J</td></tr>
+      </table>
+      <p style="margin-top:10px"><b>Slip-efficiency match: 0.00 % error.</b> Computed in
+        <span class="mono">python/scaled_rig.py</span>.</p>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="note" style="border-color:var(--green)">
+        <h3>✅ What the rig validates</h3>
+        <p><b>cc_traction.m</b> — the riskiest model in the project. Real μ on real printed surfaces.
+          Contamination sensitivity (dust / damp / sand). Lock-up distance, and whether a
+          velocity-verify window actually exists.</p>
       </div>
-      <div class="stage two">
-        <div class="k">Stage 2 · only after μ is measured</div>
-        <h3>Full V1 prototype</h3>
-        <p>Adds targeting, the hardware safety chain, aiming axes, and the autonomous
-          load–launch–brake–return cycle.</p>
-        <div class="cost" id="s2cost">—</div>
+      <div class="note" style="border-color:var(--edge2)">
+        <h3>⛔ What it does not test</h3>
+        <p>Trajectory and range — an empty can is drag-dominated and a poor aero proxy. Also not the
+          full machine's absolute loads, foam-vs-g on a carbonated can, UWB, the safety chain, or
+          thermal duty.</p>
       </div>
     </div>
   </section>
@@ -171,12 +189,13 @@
     <div class="sechead"><span class="idx">02</span><h2>Parts list</h2></div>
     <p class="lead">Each line states the <b>engineering requirement</b> it satisfies, so you can
       substitute freely without breaking the model. Tick items as you order them — the list
-      remembers on this device.</p>
+      remembers on this device. <b>Stage 0 is what you buy now</b>; the rest is priced for later.</p>
     <div class="bar">
       <div class="seg" id="stageSeg">
-        <button data-v="all" class="on">ALL</button>
-        <button data-v="1">STAGE 1</button>
-        <button data-v="2">STAGE 2</button>
+        <button data-v="0" class="on">★ STAGE 0 — $50 RIG</button>
+        <button data-v="1">LATER: FULL DRIVE</button>
+        <button data-v="2">LATER: V1</button>
+        <button data-v="all">ALL</button>
       </div>
       <button class="btn" id="clearChk">↺ Clear ticks</button>
       <div class="runtot">Remaining: <b id="runTot">—</b></div>
@@ -185,9 +204,87 @@
   </section>
 
   <section>
-    <div class="sechead"><span class="idx">03</span><h2>The Kv / belt-ratio trap</h2></div>
+    <div class="sechead"><span class="idx">03</span><h2>Print these (free)</h2></div>
+    <p class="lead">~300 g of filament, assumed on hand. <b>One dimension here is a spec, not a
+      suggestion:</b> the shuttle must come out at 33 g, because that is what holds the mass ratio
+      at 4.02. Weigh it.</p>
+    <div class="tblwrap"><table>
+      <tr><th>Part</th><th style="text-align:right">Qty</th><th>Spec</th></tr>
+      <tr><td class="item" style="margin:0">Flywheel disc, Ø100 × 20 mm</td><td class="n">2</td>
+          <td class="req">195 g each at 100 % infill — or use the rim-loading trick below</td></tr>
+      <tr><td class="item" style="margin:0">Flywheel hub / belt pulley</td><td class="n">2</td>
+          <td class="req">8 mm bore for the M8 shaft</td></tr>
+      <tr><td class="item" style="margin:0">Bearing block (608)</td><td class="n">4</td>
+          <td class="req">press-fit, ≥4 perimeters</td></tr>
+      <tr><td class="item" style="margin:0">Shuttle + can cradle</td><td class="n">1</td>
+          <td class="req"><span class="crit">33 g — this is a spec.</span> It sets the mass ratio that makes the rig equivalent to the real machine</td></tr>
+      <tr><td class="item" style="margin:0">Rail segments, ~300 mm total</td><td class="n">2–3</td>
+          <td class="req">lock-up happens within 20–30 cm at these speeds</td></tr>
+      <tr><td class="item" style="margin:0">Motor mount with preload slot</td><td class="n">2</td>
+          <td class="req">the slot lets you vary N — the other experimental variable</td></tr>
+      <tr><td class="item" style="margin:0">Base plate / frame</td><td class="n">1</td><td class="req">—</td></tr>
+    </table></div>
+    <div class="note" style="margin-top:14px;border-color:var(--amber)">
+      <h3>💡 Rim-loading trick — half the filament, tunable inertia</h3>
+      <p>A solid disc puts mass everywhere, but inertia only cares about <i>radius</i>. Print a hollow
+        shell with a rim pocket and load it with steel washers or coins: same effective mass for
+        <b>half the weight</b> (~98 g of ballast per wheel instead of 195 g of PLA). Shorter print,
+        less filament — and because the ballast is removable you can <b>tune</b> the mass ratio
+        instead of reprinting.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">04</span><h2>Measure it for $0</h2></div>
+    <div class="grid2">
+      <div class="note" style="border-color:var(--green)">
+        <h3>📏 Exit velocity — no sensor needed</h3>
+        <p>Launch horizontally off a bench of height <span class="mono">h</span> and measure where it
+          lands: <span class="mono">v = x·√(g/2h)</span>. From a 0.90 m bench a <b>±2 cm tape error is
+          ±0.8–1.6 % on velocity</b> — better than most hobby chronographs, for nothing.</p>
+      </div>
+      <div class="note">
+        <h3>🔁 RPM &amp; preload</h3>
+        <p><b>RPM:</b> phone slow-motion at 240 fps with a mark on the rim. <b>Preload N:</b> a kitchen
+          scale under the spring or rubber-band adjuster. Both variables of the experiment, both free.</p>
+      </div>
+    </div>
+    <div class="callout" style="border-color:var(--amber);background:rgba(242,166,59,.07);margin-top:14px">
+      <h3 style="color:var(--amber)">The experiment</h3>
+      <p>For each drive-surface condition, sweep preload and measure exit velocity:
+        <b>1.</b> clean + dry · <b>2.</b> dusted with talc/fine sand · <b>3.</b> lightly misted with
+        water · <b>4.</b> water + sand (the beach).</p>
+      <p>The model predicts a <b>flat</b> region (locked — velocity set by RPM, independent of μ) and a
+        <b>sloped</b> region (slipping — velocity falls with μ).</p>
+      <table class="mini">
+        <tr><td>You see the knee</td><td class="ok">→ cliff is real; the 0.9 m rail + velocity-verify recommendation stands</td></tr>
+        <tr><td>It's flat everywhere</td><td class="ok">→ cliff isn't real on these surfaces; the rail can stay short and you just saved a lot of machine</td></tr>
+      </table>
+      <p style="margin-top:10px">Either outcome is worth far more than $50.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">05</span><h2>Is a printed flywheel safe?</h2></div>
+    <div class="panel">
+      <table class="mini">
+        <tr><td>Rim speed at 6 m/s exit</td><td class="mono">7.5 m/s</td></tr>
+        <tr><td>Approx. hoop stress</td><td class="mono">70 kPa</td></tr>
+        <tr><td>PLA tensile strength</td><td class="mono">~50 MPa</td></tr>
+        <tr><td><b>Safety factor</b></td><td class="mono ok">~700×</td></tr>
+        <tr><td>Stored energy</td><td class="mono">5.5 J <span style="color:var(--faint)">(a dropped phone ≈ 5 J)</span></td></tr>
+      </table>
+      <p style="color:var(--dim);font-size:13.5px;line-height:1.6;margin:12px 0 0">
+        Inherently safe at this scale. Still: <b>≥ 4 perimeters</b>, keep fingers clear of the nip
+        point between wheel and shuttle, and wear eye protection. <b>The nip is the real hazard here,
+        not burst.</b></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><span class="idx">06</span><h2>The Kv / belt-ratio trap</h2></div>
     <div class="callout">
-      <h3>⚠️ The commonly-sold 4.9:1 pulley kit fails this design</h3>
+      <h3>⚠️ Applies later, at full scale: the 4.9:1 pulley kit fails this design</h3>
       <p>Fault #4 says size motor Kv at the <b>minimum</b> pack voltage, not nominal. That rule
         decides your belt ratio — and the convenient off-the-shelf kit gets it wrong. Flywheel RPM
         available at 30 V (empty pack) with a 190 Kv motor:</p>
@@ -205,7 +302,7 @@
   </section>
 
   <section>
-    <div class="sechead"><span class="idx">04</span><h2>Deliberately not on this list</h2></div>
+    <div class="sechead"><span class="idx">07</span><h2>Deliberately not on this list</h2></div>
     <div class="grid2">
       <div class="note">
         <h3>⚙️ The geared flywheel</h3>
@@ -243,124 +340,113 @@
 </div>
 
 <script>
-/* ===================== BOM DATA ===================== */
-// [stage, group, item, requirement(html), qty, lowUSD, highUSD, [[label,url],...]]
+/* ===================== BOM DATA =====================
+   [stage, group, item, requirement(html), qty, lowUSD, highUSD, [[label,url],...]]
+   stage 0 = the $50 printed rig (buy now).  1/2 = full machine, later. */
 const BOM = [
- [1,'Mechanical','MGN15H linear rail, 1000 mm + 2 carriages',
-  '≥ 0.9 m stroke + 0.15 m brake; ≥ 42 N side load; low friction (μ_rail ≈ 0.05)',1,60,80,
+ // ---------- STAGE 0 : the $50 printed rig ----------
+ [0,'Buy — $50 rig','RS-385 12 V brushed DC motor',
+  'Only <b>1.8 W mechanical</b> needed to spin up in 3 s. Direct or O-ring-belt drive to the flywheel',2,10,14,
+  [['Amazon RS-385','https://www.amazon.com/Nuojie-Electronic-Components-Stainless-Appliance/dp/B098T31TFH'],
+   ['eBay 2-pack','https://www.ebay.com/itm/276529099049']]],
+
+ [0,'Buy — $50 rig','PWM DC motor speed controller (≥ 6 A)',
+  'Sets flywheel RPM — <b>the independent variable of the whole experiment</b>. One module drives both motors in parallel',1,6,9,[]],
+
+ [0,'Buy — $50 rig','608ZZ skate bearings, 10-pack',
+  'Flywheel shafts (8 mm ID) <b>and</b> shuttle rollers on the printed rail',1,6,8,[]],
+
+ [0,'Buy — $50 rig','M8 × 70 bolts + nuts + washers',
+  'Flywheel shafts — 8 mm fits 608 bearings exactly',4,4,6,[]],
+
+ [0,'Buy — $50 rig','Bicycle inner tube (24″/26″)',
+  '<b>The drive tyre.</b> High μ, cheap, and easy to swap between contamination tests — <span class="crit">this is the surface the entire study is about</span>',1,4,6,[]],
+
+ [0,'Buy — $50 rig','M3 screw / nut assortment',
+  'Frame assembly',1,6,8,[]],
+
+ [0,'Power — pick one','Reuse any 9–12 V wall adapter',
+  'At 1.8 W you need almost nothing. <b>Cheapest option: $0</b>',1,0,0,[]],
+
+ [0,'Power — pick one','8 × AA battery holder',
+  '12 V at 0.15 A draw — alkalines last hours',1,3,4,[]],
+
+ [0,'Power — pick one','12 V 2 A supply',
+  'If you want a clean bench setup',1,8,10,[]],
+
+ // ---------- STAGE 1 : full-scale drive (later) ----------
+ [1,'Later — full drive','MGN15H linear rail, 1000 mm + 2 carriages',
+  '≥ 0.9 m stroke + 0.15 m brake; ≥ 42 N side load',1,60,80,
   [['RatRig','https://ratrig.com/products/linear-rail-mgn15-1000mm-2-x-mgn15c-carriage'],
    ['Amazon','https://www.amazon.com/Guides-Linear-MGN15C-L100-1000mm-Carriage/dp/B0BGXGNFZM']]],
 
- [1,'Mechanical','Flywheel discs — Ø200 × 8 mm mild steel, laser cut',
-  'I_total = <b>0.039 kg·m²</b>. Two discs stacked = 3.95 kg per flywheel (laser maxes near 12.7 mm steel, so stack rather than one 16 mm disc)',4,110,150,
+ [1,'Later — full drive','Flywheel: Ø200 × 8 mm steel discs (2 stacked per wheel)',
+  'I = <b>0.039 kg·m²</b>. Laser cutting maxes near 12.7 mm steel, so stack rather than one 16 mm disc',4,110,150,
   [['SendCutSend','https://sendcutsend.com/materials/laser-cut-steel/'],
-   ['OSH Cut','https://www.oshcut.com/'],['Fabworks','https://www.fabworks.com/']]],
+   ['OSH Cut','https://www.oshcut.com/']]],
 
- [1,'Mechanical','Polyurethane drive roller / tyre',
-  'μ ≥ 0.8 dry; 12.8 m/s rim speed; 42 N preload. <span class="crit">This is the part the entire fault study is about.</span>',2,60,120,
-  [['McMaster friction wheels','https://www.mcmaster.com/friction-wheels'],
-   ['McMaster drive rollers','https://www.mcmaster.com/products/drive-rollers/'],
-   ['Meridian ML6','https://www.meridianlab.com/products/ml6-stock-sizesdrive-rollers/']]],
+ [1,'Later — full drive','Polyurethane drive roller / tyre',
+  'μ ≥ 0.8 dry; 12.8 m/s rim speed; 42 N preload',2,60,120,
+  [['McMaster','https://www.mcmaster.com/friction-wheels']]],
 
- [1,'Mechanical','Flywheel shaft + pillow-block bearings',
-  '12–15 mm shaft, 1226 RPM, radial load from 42 N preload',2,35,60,
-  [['McMaster','https://www.mcmaster.com/']]],
-
- [1,'Mechanical','HTD5M belt + pulleys, 15 mm — 60T : 15T (4:1)',
-  '<span class="crit">Must be 4:1, not the common 4.9:1 kit</span> — see section 03',1,40,70,
+ [1,'Later — full drive','HTD5M belt + pulleys, 15 mm — 60T : 15T (4:1)',
+  '<span class="crit">Must be 4:1, not the common 4.9:1 kit</span> — see section 06',1,40,70,
   [['Maedler','https://maedlernorthamerica.com/product-category/timing-belts-and-pulleys/pulleys-profile-htd/pulleys-htd-5m-belt-width-15-mm/'],
-   ['RobotDigg','https://www.robotdigg.com/product/1159/HTD5M-pulley-for-15mm-wide-HTD5M-belt'],
-   ['CMT','https://cmtco.com/index.php/product-catalogs/synchronous-timing-pulleys-bushing/5m-htd-synchronous-sprockets2']]],
+   ['RobotDigg','https://www.robotdigg.com/product/1159/HTD5M-pulley-for-15mm-wide-HTD5M-belt']]],
 
- [1,'Mechanical','Aluminium extrusion frame (2020/2040) + brackets',
-  'Rigid enough that the 57 N drive reaction does not deflect the rail',1,90,130,
-  [['Motedis','https://www.motedis-usa.com/']]],
+ [1,'Later — full drive','BLDC motor 6374, 190 Kv, sensored',
+  '≥ 1226 RPM at flywheel <b>at 30 V</b> with 4:1. 500 W class is ample (46 W avg)',1,110,150,
+  [['Flipsky','https://www.amazon.com/Flipsky-Electric-Skateboard-Dustproof-Brushless/dp/B086YN7SSB']]],
 
- [1,'Mechanical','Preload springs + adjuster',
-  '<b>42 N per wheel</b> at 0.9 m rail (63 N at 0.6 m) — must be measurable and repeatable',2,20,35,
-  [['McMaster','https://www.mcmaster.com/']]],
+ [1,'Later — full drive','VESC 6-based FOC controller',
+  'FOC, CAN, current limit — and a <b>configurable comms timeout</b>, which closes fault #8',1,150,260,
+  [['Flipsky FSESC 6.7','https://www.amazon.com/Flipsky-brushless-Surfboard-Electronic-Controller/dp/B0876YMD7R'],
+   ['Trampa VESC 6','https://trampaboards.com/vesc-6-mkvi--12s-c-1630.html']]],
 
- [1,'Mechanical','Shuttle stock (Al plate/extrusion + printed cradle)',
-  'Target ≤ 0.6 kg, ideally <b>0.3 kg</b> — every gram is thrown away as brake heat',1,40,70,[]],
+ [1,'Later — full drive','36 V 10S Li-ion pack + BMS + charger',
+  '137 J/launch. <b>180 Wh already gives ~4,700 launches</b>. Peak draw only 1.3–4 A',1,130,190,
+  [['BtrPower','https://www.btrpower.com/products/ebike-battery-36v-10ah-li-ion-battery-pack-with-3a-charger-and-bms18650cell']]],
 
- [1,'Drive & power','BLDC motor 6374, 190 Kv, sensored',
-  '≥ 1226 RPM at flywheel <b>at 30 V</b> with 4:1. Sensored required for FOC startup torque. 500 W class is ample (46 W avg)',1,110,150,
-  [['Flipsky 6374 190 Kv','https://www.amazon.com/Flipsky-Electric-Skateboard-Dustproof-Brushless/dp/B086YN7SSB'],
-   ['DIY Electric Skateboard','https://diyelectricskateboard.com/products/electric-skateboard-motor-6374-190kv']]],
+ [1,'Later — full drive','AS5311 linear encoder + 2 mm-pole tape',
+  '<b>The sensor that enables the velocity-verify / abort feature</b>',1,60,90,
+  [['Mouser','https://www.mouser.com/new/ams-osram/ams-as5311-magnetic-encoder/']]],
 
- [1,'Drive & power','VESC 6-based FOC controller',
-  'FOC, CAN bus, current limit, temp sensing — and a <b>configurable comms timeout</b>, which is what closes fault #8 (CAN loss → “hold last command”)',1,150,260,
-  [['Flipsky FSESC 6.7 Pro','https://www.amazon.com/Flipsky-brushless-Surfboard-Electronic-Controller/dp/B0876YMD7R'],
-   ['Trampa VESC 6 MkVI','https://trampaboards.com/vesc-6-mkvi--12s-c-1630.html'],
-   ['VESC Labs','https://www.vesclabs.com/product/vesc-duet-xs60/']]],
+ [1,'Later — full drive','ESP32-S3-DevKitC-1',
+  'Supervisory controller',1,15,22,
+  [['DigiKey','https://www.digikey.com/en/products/detail/espressif-systems/ESP32-S3-DEVKITC-1-N8/15199021']]],
 
- [1,'Drive & power','36 V 10S Li-ion pack + BMS + charger',
-  '137 J/launch. <b>180 Wh already gives ~4,700 launches</b> — 360 Wh is optional margin. Peak draw only 1.3–4 A',1,130,190,
-  [['BtrPower 36 V 10 Ah','https://www.btrpower.com/products/ebike-battery-36v-10ah-li-ion-battery-pack-with-3a-charger-and-bms18650cell'],
-   ['American Electric','https://www.american-electric.co/products/36v-lithium-ion-battery-pack-1']]],
+ [1,'Later — full drive','Frame, fasteners, springs, shuttle stock',
+  'Preload <b>42 N/wheel</b> at 0.9 m rail; shuttle ≤ 0.6 kg, ideally 0.3 kg',1,150,240,[]],
 
- [1,'Instrumentation','AS5311 magnetic linear encoder + 2 mm-pole tape (1 m)',
-  'Measures shuttle velocity → <b>this is the sensor that enables the velocity-verify / abort feature</b>. ~2 µm incremental',1,60,90,
-  [['Mouser AS5311','https://www.mouser.com/new/ams-osram/ams-as5311-magnetic-encoder/'],
-   ['ams OSRAM','https://ams-osram.com/products/sensor-solutions/position-sensors/ams-as5311-linear-sensor']]],
-
- [1,'Instrumentation','Load cell (0–50 kg) + HX711',
-  'Measure the actual wheel preload N — <b>μ is meaningless without a known N</b>',2,20,30,[]],
-
- [1,'Instrumentation','ESP32-S3-DevKitC-1',
-  'Bench data logging; becomes the supervisory controller in Stage 2',1,15,22,
-  [['DigiKey','https://www.digikey.com/en/products/detail/espressif-systems/ESP32-S3-DEVKITC-1-N8/15199021'],
-   ['Mouser','https://www.mouser.com/en/ProductDetail/Espressif-Systems/ESP32-S3-DevKitC-1-N8R8?qs=7D1LtPJG0i2PiuUUKucutQ%3D%3D']]],
-
- [1,'Instrumentation','E-stop, NC mushroom, twist-release',
-  '<span class="crit">Buy this first, before the motor spins.</span> Non-negotiable even on a bench rig',1,15,30,[]],
-
- [1,'Instrumentation','Inline fuse + holder, 15 A DC-rated',
-  'Peak 4 A + margin; protects the wiring, not the controller',1,10,15,[]],
-
- [2,'Targeting','Qorvo DWM3000EVB UWB modules',
-  '≥ 3 anchors + 1 tag for 2-D position. ~10 cm claimed — <b>validate with the motor running</b> (inverter noise floor)',4,120,200,
+ // ---------- STAGE 2 : full V1 (later) ----------
+ [2,'Later — V1','Qorvo DWM3000EVB UWB modules',
+  '≥ 3 anchors + 1 tag. <b>Validate with the motor running</b> (inverter noise floor)',4,120,200,
   [['DigiKey','https://www.digikey.com/en/products/detail/qorvo/DWM3000EVB/24367408'],
-   ['Qorvo store','https://store.qorvo.com/products/detail/dwm3000evb-qorvo/686020/'],
-   ['Mouser','https://www.mouser.com/en/new/qorvo/qorvo-dws3000evb-arduino-shield/']]],
+   ['Qorvo store','https://store.qorvo.com/products/detail/dwm3000evb-qorvo/686020/']]],
 
- [2,'Targeting','IMU (BNO085 or MPU-6050)',
-  'Launcher tilt / orientation, shock events',1,15,40,[]],
-
- [2,'Safety chain','DC contactor with auxiliary / mirror contacts',
-  'Closes fault #3 (welded contactor silently disables the E-stop). Aux must be <b>mechanically linked</b> so the safety relay detects a weld. <i>You are buying the mirror contact, not the current rating</i>',1,150,260,
-  [['Gigavac GV200 (Mouser)','https://www.mouser.com/en/new/sensata/gigavac-gv200-dc-contactors'],
-   ['DC Components','https://dc-components.com/product/gigavac-gv200fab-1/'],
+ [2,'Later — V1','DC contactor with auxiliary / mirror contacts',
+  'Closes fault #3 (welded contactor silently disables the E-stop). <i>You are buying the mirror contact, not the current rating</i>',1,150,260,
+  [['Gigavac GV200','https://www.mouser.com/en/new/sensata/gigavac-gv200-dc-contactors'],
    ['EVTV','https://store.evtv.me/products/gv200']]],
 
- [2,'Safety chain','Dual-channel safety relay',
-  'Monitors E-stop + contactor mirror contact; ISO 13849 Cat 3. Pilz is the reference; IDEC / Preventa / Automation Direct acceptable for a prototype',1,120,450,
-  [['Pilz PNOZ X','https://www.pilz.com/en-US/products/relay-modules/safety-relays-protection-relays'],
-   ['RS PNOZ X2.8P','https://int.rsdelivers.com/product/pilz/777301/pilz-pnoz-x-pnoz-x28p-emergency-stop-safety-relay/dc-dual-channel-3-safety-contacts/9186686']]],
+ [2,'Later — V1','Dual-channel safety relay',
+  'ISO 13849 Cat 3. Pilz is the reference; IDEC / Preventa acceptable for a prototype',1,120,450,
+  [['Pilz PNOZ X','https://www.pilz.com/en-US/products/relay-modules/safety-relays-protection-relays']]],
 
- [2,'Safety chain','Precharge resistor 47–100 Ω 5 W + relay',
-  'τ = RC ≈ 50–100 ms; wait 3–5 τ; <b>measure the bus and require ≥ 95 % before closing the main contactor</b>',1,8,15,[]],
+ [2,'Later — V1','Release solenoid, fast-acting',
+  '<b>&lt; 20 ms</b> — must fit inside the 21–41 ms verify window at 0.9 m rail',1,30,60,[]],
 
- [2,'Safety chain','DC/DC converters 36 V → 12 V and → 5 V',
-  '<span class="crit">Separate rails.</span> The safety chain must not share a converter with the logic (common-cause failure), and isolates the supervisor from motor transients',2,20,35,[]],
+ [2,'Later — V1','Shuttle return + brake, azimuth/elevation, escapement',
+  'Brake dissipates <b>31.6 J per cycle</b>; <b>size for the dry-fire case (+16 %)</b>',1,280,490,[]],
 
- [2,'Actuation','Release solenoid, fast-acting',
-  '<b>&lt; 20 ms actuation</b> — must fit inside the 21–41 ms verify window at 0.9 m rail. This is the abort-capable release',1,30,60,[]],
-
- [2,'Actuation','Shuttle return + brake (belt / spring / eddy)',
-  'Dissipate <b>31.6 J per cycle</b>; 36 g at 0.15 m stroke. <b>Size for the dry-fire case (+16 % energy)</b>, not nominal',1,80,150,[]],
-
- [2,'Actuation','Azimuth + elevation drive (NEMA23 + gearbox)',
-  'Restricted safe envelope only for V1 — not 360°',2,100,140,[]],
-
- [2,'Actuation','Cooler, magazine + escapement hardware',
-  'Positive single-can escapement; no double-feed (fault #12)',1,100,200,[]],
+ [2,'Later — V1','E-stop, precharge, fuse, DC/DC rails',
+  '<span class="crit">Separate rails</span> — the safety chain must not share a converter with the logic',1,50,80,[]],
 ];
 
 /* ===================== RENDER ===================== */
-const KEY='cc_bom_checked_v1';
+const KEY='cc_bom_checked_v2';
 let checked = loadChecked();
-let filter = 'all';
+let filter = '0';
 
 function loadChecked(){
   try { return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); }
@@ -371,29 +457,23 @@ function saveChecked(){
 }
 const money = n => '$' + Math.round(n).toLocaleString();
 
-function stageCost(stage){
-  let lo=0, hi=0;
-  BOM.filter(r=>r[0]===stage).forEach(r=>{ lo+=r[5]; hi+=r[6]; });
-  return [lo,hi];
-}
 function render(){
   const rows = BOM.filter(r => filter==='all' || r[0]===+filter);
   let html = `<tr><th></th><th>Item &amp; requirement</th><th style="text-align:right">Qty</th>
               <th style="text-align:right">Est. cost</th><th>Where to buy</th></tr>`;
   let lastGrp = null;
-  rows.forEach((r,i) => {
+  rows.forEach(r => {
     const [stage,grp,item,req,qty,lo,hi,srcs] = r;
     const id = stage + '|' + item;
-    const grpKey = 'Stage ' + stage + ' — ' + grp;
-    if (grpKey !== lastGrp){
-      html += `<tr class="grp"><td colspan="5">${grpKey}</td></tr>`;
-      lastGrp = grpKey;
+    if (grp !== lastGrp){
+      html += `<tr class="grp"><td colspan="5">${grp}</td></tr>`;
+      lastGrp = grp;
     }
     const on = checked.has(id);
-    const cost = (lo===hi) ? money(lo) : money(lo)+'–'+money(hi);
+    const cost = (lo===hi) ? (lo===0 ? 'free' : money(lo)) : money(lo)+'–'+money(hi);
     const links = srcs.length
-      ? `<div class="srcs">${srcs.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]} ↗</a>`).join('')}</div>`
-      : `<span style="color:var(--faint);font-family:var(--mono);font-size:11.5px">local / general supplier</span>`;
+      ? `<div class="srcs">${srcs.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]} ↗</a>`).join('')}</div>`
+      : `<span style="color:var(--faint);font-family:var(--mono);font-size:11.5px">hardware store / general supplier</span>`;
     html += `<tr class="${on?'got':''}" data-id="${id.replace(/"/g,'&quot;')}">
       <td class="chk"><input type="checkbox" ${on?'checked':''}></td>
       <td><span class="item">${item}</span><span class="req">${req}</span></td>
@@ -413,15 +493,14 @@ function render(){
   updateTotals();
 }
 function updateTotals(){
-  const [s1lo,s1hi] = stageCost(1), [s2lo,s2hi] = stageCost(2);
-  document.getElementById('s1cost').textContent = money(s1lo)+' – '+money(s1hi);
-  document.getElementById('s2cost').textContent = '+ '+money(s2lo)+' – '+money(s2hi);
-  // remaining = unticked items within the current filter
+  // Stage 0 core excludes the two optional power alternates (cheapest is assumed)
   let lo=0, hi=0;
   BOM.filter(r=>filter==='all'||r[0]===+filter).forEach(r=>{
+    if (r[1]==='Power — pick one' && r[2].indexOf('Reuse')!==0) return;  // count only the $0 option
     if(!checked.has(r[0]+'|'+r[2])){ lo+=r[5]; hi+=r[6]; }
   });
-  document.getElementById('runTot').textContent = money(lo)+' – '+money(hi);
+  const el = document.getElementById('runTot');
+  el.textContent = (lo===hi) ? money(lo) : money(lo)+' – '+money(hi);
 }
 document.querySelectorAll('#stageSeg button').forEach(b=>{
   b.addEventListener('click',()=>{
